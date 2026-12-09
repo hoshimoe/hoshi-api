@@ -1,0 +1,302 @@
+[
+  {
+    "category": "生活",
+    "content": "Honey is the only natural food that never spoils. Archaeologists once found 3,000-year-old honey in an Egyptian pharaoh's tomb that was still edible.",
+    "source": "Archaeological research",
+    "lang": "en"
+  },
+  {
+    "category": "科學",
+    "content": "A single teaspoon of neutron-star material weighs about 6 billion tons—roughly the mass of Mount Everest.",
+    "source": "Astrophysics",
+    "lang": "en"
+  },
+  {
+    "category": "編程",
+    "content": "The first computer bug was a literal insect: in 1947 Grace Hopper found a moth trapped in a relay of the Mark II computer.",
+    "source": "Computing history",
+    "lang": "en"
+  },
+  {
+    "category": "心理學",
+    "content": "The Dunning-Kruger effect describes how less competent people tend to overestimate their ability, while highly competent people underestimate theirs because they are more aware of their own limitations.",
+    "source": "Dunning-Kruger Effect, 1999",
+    "lang": "en"
+  },
+  {
+    "category": "金融",
+    "content": "The world's first stock exchange was founded in Amsterdam in 1602, originally to trade shares of the Dutch East India Company.",
+    "source": "Financial history",
+    "lang": "en"
+  },
+  {
+    "category": "生活",
+    "content": "Humans blink about 15,000-20,000 times a day, each blink lasting roughly 100-150 milliseconds—meaning you spend about 10% of your waking hours with your eyes closed.",
+    "source": "Human physiology",
+    "lang": "en"
+  },
+  {
+    "category": "科學",
+    "content": "At the speed of light, the trip from Earth to the Moon takes just 1.3 seconds, but light from the Sun takes about 8 minutes and 20 seconds to reach Earth.",
+    "source": "Physics",
+    "lang": "en"
+  },
+  {
+    "category": "編程",
+    "content": "Git was created by Linux founder Linus Torvalds in just 10 days in 2005, after the version-control system BitKeeper revoked its free license.",
+    "source": "History of software development",
+    "lang": "en"
+  },
+  {
+    "category": "心理學",
+    "content": "The Zeigarnik effect shows that people remember unfinished tasks better than completed ones. A waiter can recall the orders of unpaid tables but forgets them the moment the bill is settled.",
+    "source": "Zeigarnik Effect, 1927",
+    "lang": "en"
+  },
+  {
+    "category": "金融",
+    "content": "Einstein reportedly called compound interest the 'eighth wonder of the world.' At a 7% annual return your money roughly doubles every 10 years (the Rule of 72).",
+    "source": "Investing basics",
+    "lang": "en"
+  },
+  {
+    "category": "生活",
+    "content": "Cats spend about 70% of their lives asleep, so a 9-year-old cat has been awake for only about 3 years.",
+    "source": "Animal behavior",
+    "lang": "en"
+  },
+  {
+    "category": "科學",
+    "content": "Octopuses have three hearts and blue blood. Two hearts pump blood to the gills, while the third circulates it to the rest of the body.",
+    "source": "Marine biology",
+    "lang": "en"
+  },
+  {
+    "category": "編程",
+    "content": "JavaScript has nothing to do with Java. It was first called Mocha, then LiveScript, and was finally renamed JavaScript just to ride on Java's popularity.",
+    "source": "History of programming languages",
+    "lang": "en"
+  },
+  {
+    "category": "心理學",
+    "content": "The anchoring effect is the tendency to rely too heavily on the first piece of information offered. Stores exploit it by showing the original price before the discounted one.",
+    "source": "Behavioral economics",
+    "lang": "en"
+  },
+  {
+    "category": "金融",
+    "content": "Physical cash makes up only about 8% of the total money supply; the remaining 92%+ exists digitally within the banking system.",
+    "source": "Modern monetary theory",
+    "lang": "en"
+  },
+  {
+    "category": "生活",
+    "content": "In the 1830s, ketchup was sold as medicine—people believed tomatoes could cure diarrhea, jaundice, and indigestion.",
+    "source": "History of food culture",
+    "lang": "en"
+  },
+  {
+    "category": "科學",
+    "content": "About 100 lightning bolts strike the Earth every second, and a single bolt can reach 30,000 K—five times hotter than the Sun's surface.",
+    "source": "Meteorology",
+    "lang": "en"
+  },
+  {
+    "category": "編程",
+    "content": "Around 90% of the world's supercomputers run Linux, and its share of cloud servers similarly dwarfs every other operating system.",
+    "source": "Top500 supercomputer ranking",
+    "lang": "en"
+  },
+  {
+    "category": "心理學",
+    "content": "Studies suggest the average human attention span is only about 8 seconds—shorter than a goldfish's 9 seconds. The figure is disputed, though, since focus depends largely on motivation and interest.",
+    "source": "Cognitive psychology",
+    "lang": "en"
+  },
+  {
+    "category": "金融",
+    "content": "Warren Buffett earned 99% of his wealth after age 50—a perfect illustration of how compounding needs time to work its magic.",
+    "source": "Investment case study",
+    "lang": "en"
+  },
+  {
+    "category": "科學",
+    "content": "Water doesn't always freeze below zero. Ultra-pure water with no impurities or disturbance can be supercooled to -40°C and stay liquid—a phenomenon called 'supercooled water.'",
+    "source": "Physical chemistry",
+    "lang": "en"
+  },
+  {
+    "category": "編程",
+    "content": "The flight software for NASA's Space Shuttle was only about 420,000 lines of code, whereas a modern car's software often exceeds 100 million lines.",
+    "source": "Software engineering",
+    "lang": "en"
+  },
+  {
+    "category": "生活",
+    "content": "The human nose can distinguish more than a trillion different smells, far more than the 10,000 once believed. Smell is the sense most strongly tied to memory.",
+    "source": "Neuroscience",
+    "lang": "en"
+  },
+  {
+    "category": "心理學",
+    "content": "The Barnum effect explains why people find horoscopes so accurate: we tend to believe vague, general personality descriptions are tailored specifically to us.",
+    "source": "Barnum Effect, 1948",
+    "lang": "en"
+  },
+  {
+    "category": "金融",
+    "content": "Japan endured deflation for over 20 years (1991-2012), the so-called 'Lost Two Decades'—a reminder that deflation can be harder to fight than inflation.",
+    "source": "Macroeconomics",
+    "lang": "en"
+  },
+  {
+    "category": "科學",
+    "content": "Almost all of your body's cells are replaced every 7-10 years, with notable exceptions: the neurons in your brain and the cells in your eye's lens stay with you for life.",
+    "source": "Cell biology",
+    "lang": "en"
+  },
+  {
+    "category": "編程",
+    "content": "The first programmer was a woman—Ada Lovelace. In 1843 she wrote the first algorithm for Charles Babbage's Analytical Engine, over a century before modern computers existed.",
+    "source": "Computing history",
+    "lang": "en"
+  },
+  {
+    "category": "生活",
+    "content": "The world's oldest restaurant is Sobrino de Botín in Madrid, Spain, open since 1725 and certified by Guinness World Records as the oldest continuously operating restaurant.",
+    "source": "Guinness World Records",
+    "lang": "en"
+  },
+  {
+    "category": "心理學",
+    "content": "Spaced repetition is one of the most effective ways to memorize. Spreading study across several sessions can improve long-term retention by over 200% compared with cramming.",
+    "source": "Learning science",
+    "lang": "en"
+  },
+  {
+    "category": "金融",
+    "content": "The sunk-cost fallacy is one of the most common investing mistakes: people keep pouring money into a losing position simply because they don't want to waste what they have already spent.",
+    "source": "Behavioral finance",
+    "lang": "en"
+  },
+  {
+    "category": "科學",
+    "content": "In space, astronauts grow about 5 cm taller as their spine stretches in zero gravity. Their height returns to normal within a few months of being back on Earth.",
+    "source": "Space medicine",
+    "lang": "en"
+  },
+  {
+    "category": "編程",
+    "content": "The 'Hello, World!' tradition began in 1978 with The C Programming Language by Brian Kernighan and Dennis Ritchie. Nearly every new language has used it as an intro example since.",
+    "source": "Programming culture",
+    "lang": "en"
+  },
+  {
+    "category": "生活",
+    "content": "Humans are the only animals that blush. Darwin called blushing 'the most peculiar and most human of all expressions,' and scientists still can't fully explain its evolutionary purpose.",
+    "source": "Evolutionary biology",
+    "lang": "en"
+  },
+  {
+    "category": "心理學",
+    "content": "'Flow,' a concept proposed by Hungarian psychologist Mihaly Csikszentmihalyi, is the state of total absorption you enter when your skill level perfectly matches the challenge.",
+    "source": "Mihaly Csikszentmihalyi, 1990",
+    "lang": "en"
+  },
+  {
+    "category": "金融",
+    "content": "The credit card was inspired by an awkward dinner. In 1949 businessman Frank McNamara forgot his wallet at a restaurant, prompting him to found Diners Club—the world's first credit card company.",
+    "source": "History of financial innovation",
+    "lang": "en"
+  },
+  {
+    "category": "科學",
+    "content": "If fully unwound, the DNA in all the cells of one human body would stretch from the Earth to the Sun and back about 600 times—roughly 100 billion kilometers.",
+    "source": "Molecular biology",
+    "lang": "en"
+  },
+  {
+    "category": "編程",
+    "content": "One of the most-viewed questions on Stack Overflow is 'How do I exit Vim?' Posted in 2012, it has since been viewed more than 3 million times.",
+    "source": "Developer community trivia",
+    "lang": "en"
+  },
+  {
+    "category": "生活",
+    "content": "Swiss law forbids keeping just one guinea pig, because they are social animals that get lonely alone. There is even a rental service to provide a companion if one of them dies.",
+    "source": "Animal welfare law",
+    "lang": "en"
+  },
+  {
+    "category": "心理學",
+    "content": "The mere-exposure effect shows that people grow to like things simply through repeated exposure—which is why a song grows on you the more often you hear it.",
+    "source": "Mere Exposure Effect, Zajonc 1968",
+    "lang": "en"
+  },
+  {
+    "category": "金融",
+    "content": "Sweden is one of the world's closest economies to a 'cashless society,' with over 80% of transactions made electronically; many shops no longer accept cash at all.",
+    "source": "Payments industry research",
+    "lang": "en"
+  },
+  {
+    "category": "生活",
+    "content": "Bananas are botanically berries, while strawberries technically are not.",
+    "source": "Botany",
+    "lang": "en"
+  },
+  {
+    "category": "生活",
+    "content": "An ostrich's eye is bigger than its brain.",
+    "source": "Zoology",
+    "lang": "en"
+  },
+  {
+    "category": "科學",
+    "content": "The metal gallium melts at about 29.8°C—hold it in your palm and it turns to liquid.",
+    "source": "Chemistry",
+    "lang": "en"
+  },
+  {
+    "category": "科學",
+    "content": "Sound travels through water about 4.3 times faster than through air (roughly 1,480 m/s).",
+    "source": "Physics",
+    "lang": "en"
+  },
+  {
+    "category": "編程",
+    "content": "The word 'bug' predates electronics; Thomas Edison used it for machine faults in an 1878 letter.",
+    "source": "History of technology",
+    "lang": "en"
+  },
+  {
+    "category": "編程",
+    "content": "Python is named after the British comedy troupe Monty Python, not the snake.",
+    "source": "History of programming languages",
+    "lang": "en"
+  },
+  {
+    "category": "心理學",
+    "content": "The bystander effect: the more people present, the less likely any single individual is to step in and help.",
+    "source": "Social psychology",
+    "lang": "en"
+  },
+  {
+    "category": "心理學",
+    "content": "The birdcage effect: once people own one item, they unconsciously acquire related things to go with it.",
+    "source": "Behavioral psychology",
+    "lang": "en"
+  },
+  {
+    "category": "金融",
+    "content": "Gresham's law states that 'bad money drives out good'—when two currencies circulate together, people keep the higher-quality one and spend the debased one.",
+    "source": "Monetary history",
+    "lang": "en"
+  },
+  {
+    "category": "金融",
+    "content": "The world's first paper money, called 'jiaozi,' appeared in China's Song dynasty—about 600 years before Europe.",
+    "source": "Financial history",
+    "lang": "en"
+  }
+]

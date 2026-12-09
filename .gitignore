@@ -1,0 +1,23 @@
+# Build artifacts
+/dist/
+/hoshi-api
+/hoshi-api.exe
+*.out
+*.test
+
+# Local runtime config, certificates, databases, and spools
+config.yaml
+config.local.yaml
+certs/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+*.spool.jsonl
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

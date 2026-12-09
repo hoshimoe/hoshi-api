@@ -1,0 +1,8 @@
+# Build the standalone release with the public hoshi-build tool.
+name: hoshi-api
+type: go
+go:
+  package: ./cmd/hoshi-api
+  version_var: main.version
+dev:
+  port: 8080

@@ -1,0 +1,137 @@
+# hoshi-api 設定範例（嚴格 YAML：未知設定鍵將在啟動時報錯）
+# 複製為 config.yaml 後依本機部署環境調整。
+
+server:
+  listen: ":8080"
+  api_prefix: "/api/v1"
+  # 選填：對外公開網址（本地 res 重定向或 meta 展示用；留空則回傳相對路徑）
+  public_url: ""
+  # 可信反向代理 CIDR（僅當連線來源屬於以下網段時，才採信 X-Forwarded-For / X-Real-IP）
+  trusted_proxies:
+    - "127.0.0.1/32"
+    - "::1/128"
+  # 留空代表允許所有來源（CORS *）
+  cors_origins: []
+  read_timeout_sec: 15
+  write_timeout_sec: 180
+  idle_timeout_sec: 60
+
+logging:
+  level: "info"   # debug | info | warn | error
+  format: "text"  # text | json
+
+# 多節點部署與統計同步設定
+# mode:
+#   standalone — 單機模式（本地 SQLite WAL）
+#   hub        — 中心彙總節點（本地 SQLite WAL + mTLS 1.3 同步監聽）
+#   edge       — 邊緣節點（無資料庫；記憶體聚合並透過 mTLS 1.3 批次推送至 Hub）
+cluster:
+  mode: "standalone"
+  node_id: "node-primary"
+  flush_interval_sec: 3
+  snapshot_ttl_sec: 5
+  sqlite_path: "./hoshi-api.db"
+  recent_max_records: 5000
+  recent_retention_days: 30
+
+  # 當 mode: hub 時必填（可使用 `hoshi-api pki init-ca` 與 `hoshi-api pki issue` 生成）
+  # hub:
+  #   listen: ":8443"
+  #   ca_file: "./certs/ca.crt"
+  #   cert_file: "./certs/hub-main.crt"
+  #   key_file: "./certs/hub-main.key"
+
+  # 當 mode: edge 時必填
+  # edge:
+  #   hub_url: "https://hub.example.com:8443"
+  #   server_name: "hub.example.com"
+  #   ca_file: "./certs/ca.crt"
+  #   cert_file: "./certs/edge-hk-01.crt"
+  #   key_file: "./certs/edge-hk-01.key"
+  #   spool_file: "./edge-spool.jsonl"
+
+# 全域 API 速率限制（不影響靜態前臺資產與 /healthz）
+rate_limit:
+  enabled: true
+  requests_per_minute: 240
+  burst: 40
+
+# 編譯期模組設定（只會啟用 enabled: true 的模組）
+modules:
+  image:
+    enabled: true
+    catalog_files:
+      - "./data/catalog/images.json"
+    min_size: ""
+    max_size: ""
+    allowed_formats: ["jpg", "jpeg", "png", "gif", "webp", "avif"]
+    # 來源支援三種型別：
+    #   local  — 純本地磁碟直出（os.Root 沙盒，零網路讀取）
+    #   remote — 遠端物件儲存／CDN URL
+    #   hybrid — 本地優先，本機缺檔自動降級遠端 URL（同一設定通吃有盤／無盤節點）
+    sources:
+      - name: "neko-data"
+        type: "hybrid"
+        root_dir: "./res/image"
+        base_url: "https://data.woo.moe/image"
+        weight: 3
+      - name: "neko-r2"
+        type: "remote"
+        base_url: "https://r2.data.woo.moe/image"
+        weight: 2
+      - name: "onedrive"
+        type: "remote"
+        base_url: "https://drive.oha.li/d/nekoO1/image"
+        weight: 1
+
+  music:
+    enabled: true
+    catalog_files:
+      - "./data/catalog/music.json"
+    allowed_formats: ["flac", "mp3", "wav", "ogg", "opus"]
+    sources:
+      - name: "neko-data"
+        type: "hybrid"
+        root_dir: "./res/music"
+        base_url: "https://data.woo.moe/music"
+        weight: 3
+      - name: "onedrive"
+        type: "remote"
+        base_url: "https://drive.oha.li/d/nekoO1/music"
+        weight: 1
+
+  tidbit:
+    enabled: true
+    data_files:
+      - "./data/tidbit/zh-TW.json"
+      - "./data/tidbit/zh-CN.json"
+      - "./data/tidbit/en.json"
+      - "./data/tidbit/ja.json"
+
+  translate:
+    enabled: true
+    max_chars: 5000
+    max_batch: 20
+    max_body_bytes: 32768
+    max_inflight: 32
+    cache_size: 2048
+    cache_ttl_sec: 900
+    rate_limit:
+      enabled: true
+      requests_per_minute: 60
+      burst: 15
+    # 出口代理池：支援 http / https / socks5 / socks5h，可接單一本機輪換代理或多埠代理池
+    outbound:
+      strategy: "round_robin"  # round_robin | random | failover
+      fallback_direct: true
+      timeout_sec: 12
+      max_attempts: 3
+      cooldown_sec: 20
+      proxies: []
+      # proxies:
+      #   - name: "local-rotator"
+      #     url: "socks5h://127.0.0.1:1080"
+      #     weight: 1
+      #   - name: "exit-jp"
+      #     url: "http://127.0.0.1:7891"
+      #     weight: 1
