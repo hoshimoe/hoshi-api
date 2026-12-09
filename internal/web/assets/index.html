@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="hoshi-api — Modular public API platform for curated media, multilingual trivia, and zero-barrier translation.">
-  <title>hoshi-api — Open API Observatory</title>
-  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+  <meta name="description" content="hoshi-api — Celestial Open API Atelier for curated imagery, lossless music, multilingual trivia, and zero-barrier translation.">
+  <title>hoshi-api — Celestial API Atelier</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg?v=__HOSHI_ASSET_VER__">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/app.css">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+JP:wght@500;600&family=Noto+Serif+SC:wght@500;600&family=Noto+Serif+TC:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/app.css?v=__HOSHI_ASSET_VER__">
   <script>
     window.__HOSHI_API_PREFIX__ = "__HOSHI_API_PREFIX__";
     (function () {
@@ -20,37 +20,75 @@
   </script>
 </head>
 <body>
-  <div class="atmosphere" aria-hidden="true"></div>
+  <!-- Subtle ambient atmosphere: dawn paper warmth by day, quiet starfield by night -->
+  <div class="sky-backdrop" aria-hidden="true">
+    <div class="sky-glow"></div>
+    <svg class="sky-stars" viewBox="0 0 1440 760" preserveAspectRatio="xMidYMin slice">
+      <g fill="currentColor">
+        <circle cx="94" cy="78" r="1.1" opacity="0.55"/>
+        <circle cx="186" cy="142" r="0.8" opacity="0.35"/>
+        <circle cx="274" cy="52" r="1.3" opacity="0.6"/>
+        <circle cx="358" cy="196" r="0.9" opacity="0.28"/>
+        <circle cx="442" cy="88" r="0.7" opacity="0.4"/>
+        <circle cx="526" cy="44" r="1.2" opacity="0.5"/>
+        <circle cx="614" cy="134" r="0.8" opacity="0.32"/>
+        <circle cx="718" cy="68" r="1.4" opacity="0.65"/>
+        <circle cx="804" cy="172" r="0.8" opacity="0.26"/>
+        <circle cx="892" cy="58" r="1.0" opacity="0.48"/>
+        <circle cx="984" cy="116" r="1.5" opacity="0.7"/>
+        <circle cx="1078" cy="46" r="0.9" opacity="0.42"/>
+        <circle cx="1164" cy="154" r="1.1" opacity="0.52"/>
+        <circle cx="1262" cy="82" r="1.3" opacity="0.62"/>
+        <circle cx="1358" cy="128" r="0.9" opacity="0.38"/>
+        <circle cx="148" cy="284" r="0.8" opacity="0.24"/>
+        <circle cx="312" cy="318" r="1.0" opacity="0.28"/>
+        <circle cx="642" cy="264" r="0.7" opacity="0.22"/>
+        <circle cx="942" cy="248" r="1.1" opacity="0.34"/>
+        <circle cx="1198" cy="296" r="0.9" opacity="0.28"/>
+        <circle cx="1384" cy="236" r="1.2" opacity="0.4"/>
+        <circle cx="482" cy="378" r="0.7" opacity="0.18"/>
+        <circle cx="826" cy="352" r="0.8" opacity="0.2"/>
+        <circle cx="1102" cy="408" r="0.7" opacity="0.18"/>
+      </g>
+      <g stroke="currentColor" stroke-width="0.65" opacity="0.14" fill="none">
+        <path d="M984 116 L1078 46 L1164 154 L1262 82"/>
+        <path d="M274 52 L186 142 L94 78"/>
+      </g>
+    </svg>
+    <div class="paper-grain"></div>
+  </div>
 
+  <!-- Translucent Floating Top Rail -->
   <header class="topbar">
     <div class="topbar-inner">
       <a href="#overview" class="brand" id="brandHome">
-        <svg class="brand-mark" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <circle cx="12" cy="12" r="9.25" stroke="currentColor" stroke-width="1.35" opacity="0.45"/>
-          <path d="M12 2.75L14.1 9.9L21.25 12L14.1 14.1L12 21.25L9.9 14.1L2.75 12L9.9 9.9L12 2.75Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
-          <circle cx="12" cy="12" r="1.5" fill="currentColor"/>
+        <svg class="brand-emblem" width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="9.4" stroke="currentColor" stroke-width="1.1" opacity="0.45"/>
+          <circle cx="12" cy="12" r="5.2" stroke="currentColor" stroke-width="0.8" stroke-dasharray="1.5 2.5" opacity="0.55"/>
+          <path d="M12 2.2L13.6 10.4L21.8 12L13.6 13.6L12 21.8L10.4 13.6L2.2 12L10.4 10.4L12 2.2Z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
+          <circle cx="12" cy="12" r="1.3" fill="currentColor"/>
         </svg>
-        <span class="brand-name">hoshi-api</span>
-        <span class="brand-ver" id="navVersion">—</span>
+        <span class="brand-wordmark">hoshi-api</span>
+        <span class="brand-ver mono" id="navVersion">—</span>
       </a>
 
       <nav class="primary-nav" aria-label="Primary">
-        <a href="#overview" class="nav-link active" data-view="overview" id="navOverview" data-i18n="nav.overview">總覽</a>
-        <a href="#studio" class="nav-link" data-view="studio" id="navStudio" data-i18n="nav.studio">互動工作臺</a>
-        <a href="#status" class="nav-link" data-view="status" id="navStatus" data-i18n="nav.status">系統狀態</a>
-        <a href="#activity" class="nav-link" data-view="activity" id="navActivity" data-i18n="nav.activity">即時動態</a>
+        <a href="#overview" class="nav-link active" data-view="overview" id="navOverview" data-i18n="nav.overview">概覽</a>
+        <a href="#studio" class="nav-link" data-view="studio" id="navStudio" data-i18n="nav.studio">互動工坊</a>
+        <a href="#status" class="nav-link" data-view="status" id="navStatus" data-i18n="nav.status">健康狀態</a>
+        <a href="#activity" class="nav-link" data-view="activity" id="navActivity" data-i18n="nav.activity">近期動態</a>
       </nav>
 
       <div class="topbar-controls">
-        <div class="segmented" role="group" aria-label="Theme">
-          <button type="button" class="seg-btn" data-theme-mode="light" id="themeLight" title="Light">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v2.2M12 19.3v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg>
+        <div class="theme-switch" role="group" aria-label="Theme">
+          <button type="button" class="theme-btn" data-theme-mode="light" id="themeLight" title="Light">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2M12 19.5v2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M2.5 12h2M19.5 12h2M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg>
           </button>
-          <button type="button" class="seg-btn" data-theme-mode="dark" id="themeDark" title="Dark">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M20.2 14.6A8.5 8.5 0 0 1 9.4 3.8a8.5 8.5 0 1 0 10.8 10.8Z"/></svg>
+          <button type="button" class="theme-btn" data-theme-mode="dark" id="themeDark" title="Dark">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M20.2 14.6A8.4 8.4 0 0 1 9.4 3.8a8.4 8.4 0 1 0 10.8 10.8Z"/></svg>
           </button>
-          <button type="button" class="seg-btn" data-theme-mode="auto" id="themeAuto" title="Auto">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17Z" fill="currentColor" opacity="0.3"/></svg>
+          <button type="button" class="theme-btn" data-theme-mode="auto" id="themeAuto" title="Auto">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="8.2"/><path d="M12 3.8v16.4a8.2 8.2 0 0 0 0-16.4Z" fill="currentColor" opacity="0.3"/></svg>
           </button>
         </div>
 
@@ -65,130 +103,158 @@
     </div>
   </header>
 
-  <main class="shell">
-    <!-- ==================== VIEW: OVERVIEW ==================== -->
+  <main class="canvas">
+    <!-- ==================== VIEW 1: OVERVIEW (CELESTIAL ATELIER) ==================== -->
     <section id="view-overview" class="view active" aria-labelledby="heroHeading">
-      <div class="masthead">
-        <div class="masthead-copy">
-          <p class="eyebrow" data-i18n="hero.eyebrow">MODULAR OPEN API PLATFORM</p>
-          <h1 id="heroHeading" class="hero-title" data-i18n="hero.title">清晰、快速的星系公開介面</h1>
-          <p class="hero-lead" data-i18n="hero.lead">集結隨機圖像、無損音樂、多語冷知識與零門檻翻譯反代。支援本地資源直出、模組化擴充與多節點 mTLS 統計彙總。</p>
-          <div class="hero-actions">
-            <a href="#studio" class="btn btn-primary" id="heroOpenStudio" data-i18n="hero.ctaStudio">開啟互動工作臺</a>
-            <a href="#status" class="btn btn-ghost" id="heroOpenStatus" data-i18n="hero.ctaStatus">檢視系統健康</a>
-          </div>
-        </div>
+      <div class="hero-stage">
+        <div class="hero-editorial">
+          <p class="chapter-kicker mono"><span class="kicker-num">I.</span> <span data-i18n="hero.eyebrow">OPEN API ATELIER · V1</span></p>
+          <h1 id="heroHeading" class="hero-title" data-i18n="hero.title">光影、旋律與語詞的靜謐介面</h1>
+          <p class="hero-lead" data-i18n="hero.lead">以單一執行檔承載隨機插畫、無損音樂、多語冷知識與零門檻翻譯反代。支援本地磁碟零網路直出、編譯期模組擴充與多節點 mTLS 統計彙總。</p>
 
-        <aside class="telemetry-panel" aria-label="Service telemetry">
-          <div class="telemetry-row">
-            <span class="telemetry-label" data-i18n="telemetry.status">服務狀態</span>
-            <span class="status-inline" id="heroStatus">
-              <span class="dot dot-pending"></span>
-              <span data-i18n="common.loading">載入中</span>
-            </span>
-          </div>
-          <div class="telemetry-row">
-            <span class="telemetry-label" data-i18n="telemetry.cluster">叢集拓撲</span>
-            <span class="telemetry-val mono" id="heroCluster">—</span>
-          </div>
-          <div class="telemetry-row">
-            <span class="telemetry-label" data-i18n="telemetry.endpoint">介面根路徑</span>
-            <button type="button" class="copy-inline mono" id="copyBaseEndpoint" title="Copy">
+          <div class="hero-cta-row">
+            <a href="#studio" class="btn-atelier-primary" id="heroOpenStudio">
+              <span data-i18n="hero.ctaStudio">進入互動工坊</span>
+              <span class="arrow" aria-hidden="true">→</span>
+            </a>
+            <button type="button" class="endpoint-copy-chip mono" id="copyBaseEndpoint" title="Copy API base URL">
               <span id="heroBaseURL">/api/v1</span>
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
             </button>
           </div>
-          <div class="telemetry-row">
-            <span class="telemetry-label" data-i18n="telemetry.sync">資料更新</span>
-            <span class="telemetry-val mono" id="heroUpdatedAt">—</span>
+
+          <!-- Whisper-quiet architectural ledger (no heavy boxed cards) -->
+          <dl class="hero-ledger" aria-label="Live service metrics">
+            <div class="ledger-item">
+              <dt data-i18n="telemetry.status">狀態</dt>
+              <dd id="heroStatus"><span class="dot dot-pending"></span><span data-i18n="common.loading">載入中</span></dd>
+            </div>
+            <div class="ledger-item">
+              <dt data-i18n="kpi.total">累計調用</dt>
+              <dd class="mono" id="kpiTotal">—</dd>
+            </div>
+            <div class="ledger-item">
+              <dt data-i18n="kpi.today">今日調用</dt>
+              <dd class="mono" id="kpiToday">—</dd>
+            </div>
+            <div class="ledger-item">
+              <dt data-i18n="telemetry.cluster">節點拓撲</dt>
+              <dd class="mono" id="heroCluster">—</dd>
+            </div>
+          </dl>
+        </div>
+
+        <!-- Right column: Living Curated Specimen Showcase -->
+        <aside class="specimen-column" aria-label="Live API specimen">
+          <figure class="artwork-plinth">
+            <div class="artwork-viewport" id="specimenViewport">
+              <!-- Bespoke celestial astrolabe fallback plate shown while loading or if remote source is offline -->
+              <div class="artwork-fallback" id="specimenFallback" aria-hidden="true">
+                <svg viewBox="0 0 480 300" fill="none" class="astrolabe-plate">
+                  <circle cx="240" cy="150" r="112" stroke="currentColor" stroke-width="0.8" opacity="0.28"/>
+                  <circle cx="240" cy="150" r="82" stroke="currentColor" stroke-width="0.7" stroke-dasharray="2 4" opacity="0.38"/>
+                  <circle cx="240" cy="150" r="44" stroke="currentColor" stroke-width="0.8" opacity="0.32"/>
+                  <line x1="88" y1="150" x2="392" y2="150" stroke="currentColor" stroke-width="0.6" opacity="0.22"/>
+                  <line x1="240" y1="24" x2="240" y2="276" stroke="currentColor" stroke-width="0.6" opacity="0.22"/>
+                  <path d="M240 62L249 141L328 150L249 159L240 238L231 159L152 150L231 141L240 62Z" stroke="currentColor" stroke-width="1" opacity="0.52"/>
+                  <circle cx="240" cy="150" r="3" fill="currentColor" opacity="0.75"/>
+                </svg>
+              </div>
+              <img id="specimenImg" class="artwork-img" alt="Curated random image specimen" referrerpolicy="no-referrer" hidden>
+              <button type="button" class="specimen-refresh" id="specimenRefreshImg" title="Draw another image" aria-label="Draw another image">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
+              </button>
+            </div>
+            <figcaption class="artwork-caption">
+              <div class="caption-left">
+                <span class="caption-kicker mono" id="specimenTag">GET /image/random</span>
+                <span class="caption-name" id="specimenName">—</span>
+              </div>
+              <span class="caption-meta mono" id="specimenMeta">—</span>
+            </figcaption>
+          </figure>
+
+          <!-- Live Curated Tidbit Marginalia -->
+          <div class="tidbit-slip" id="specimenTidbitBox">
+            <div class="tidbit-slip-head">
+              <span class="mono slip-label" id="specimenTidbitMeta">冷知識一隅</span>
+              <button type="button" class="icon-subtle-btn" id="specimenRefreshTidbit" title="Another tidbit" aria-label="Another tidbit">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
+              </button>
+            </div>
+            <p class="tidbit-slip-quote" id="specimenTidbitText">—</p>
+            <div class="tidbit-slip-source" id="specimenTidbitSource"></div>
           </div>
         </aside>
       </div>
 
-      <div class="kpi-strip" id="kpiStrip">
-        <div class="kpi-cell">
-          <span class="kpi-label" data-i18n="kpi.total">累計請求</span>
-          <span class="kpi-value mono" id="kpiTotal">—</span>
-        </div>
-        <div class="kpi-cell">
-          <span class="kpi-label" data-i18n="kpi.today">今日請求</span>
-          <span class="kpi-value mono" id="kpiToday">—</span>
-        </div>
-        <div class="kpi-cell">
-          <span class="kpi-label" data-i18n="kpi.modules">啟用模組</span>
-          <span class="kpi-value mono" id="kpiModules">—</span>
-        </div>
-        <div class="kpi-cell">
-          <span class="kpi-label" data-i18n="kpi.health">模組健康</span>
-          <span class="kpi-value mono" id="kpiHealth">—</span>
-        </div>
-      </div>
-
-      <div class="analytics-grid">
-        <article class="panel trend-panel">
-          <div class="panel-head">
-            <div>
-              <h2 class="panel-title" data-i18n="trend.title">近 14 日調用趨勢</h2>
-              <p class="panel-sub" data-i18n="trend.sub">由獨立每日統計表彙總，不受歷史記錄清理影響</p>
-            </div>
-            <span class="mono muted" id="trendPeak">—</span>
-          </div>
-          <div class="chart-wrap" id="trendChart"></div>
-        </article>
-
-        <article class="panel share-panel">
-          <div class="panel-head">
-            <div>
-              <h2 class="panel-title" data-i18n="share.title">模組流量分佈</h2>
-              <p class="panel-sub" data-i18n="share.sub">依各模組累計調用佔比排列</p>
-            </div>
-          </div>
-          <div class="share-list" id="moduleShareList"></div>
-        </article>
-      </div>
-
-      <section class="section-block" aria-labelledby="catalogHeading">
-        <div class="section-head">
+      <!-- II. Data-Driven Module Catalog -->
+      <section class="chapter-section" aria-labelledby="catalogHeading">
+        <header class="chapter-header">
           <div>
-            <h2 id="catalogHeading" class="section-title" data-i18n="catalog.title">公開 API 模組</h2>
-            <p class="section-sub" data-i18n="catalog.sub">以下目錄由 /api/v1/meta 即時驅動，編譯接入新模組後自動呈現</p>
+            <p class="chapter-kicker mono"><span class="kicker-num">II.</span> <span data-i18n="catalog.kicker">COMPILED MODULES</span></p>
+            <h2 id="catalogHeading" class="chapter-title" data-i18n="catalog.title">公開模組目錄</h2>
+          </div>
+          <p class="chapter-aside" data-i18n="catalog.sub">由 /api/v1/meta 即時驅動，接入新編譯期模組即自動呈現</p>
+        </header>
+        <div class="module-gallery" id="moduleCatalog"></div>
+      </section>
+
+      <!-- III. Quiet Observatory Telemetry Ribbon -->
+      <section class="chapter-section" aria-labelledby="trendHeading">
+        <header class="chapter-header">
+          <div>
+            <p class="chapter-kicker mono"><span class="kicker-num">III.</span> <span data-i18n="trend.kicker">OBSERVATORY TELEMETRY</span></p>
+            <h2 id="trendHeading" class="chapter-title" data-i18n="trend.title">近十四日調用軌跡</h2>
+          </div>
+          <div class="chapter-aside mono">
+            <span id="trendPeak">—</span> · <span id="heroUpdatedAt">—</span>
+          </div>
+        </header>
+
+        <div class="observatory-ribbon">
+          <div class="spline-stage">
+            <div class="chart-wrap" id="trendChart"></div>
+            <div class="chart-footnote" id="trendHoverReadout" data-i18n="trend.sub">由獨立每日統計表累計，不受歷史記錄清理影響</div>
+          </div>
+          <div class="share-column">
+            <h3 class="mini-heading" data-i18n="share.title">模組流量佔比</h3>
+            <div class="share-list" id="moduleShareList"></div>
           </div>
         </div>
-        <div class="module-grid" id="moduleCatalog"></div>
       </section>
     </section>
 
-    <!-- ==================== VIEW: API STUDIO ==================== -->
+    <!-- ==================== VIEW 2: API STUDIO ==================== -->
     <section id="view-studio" class="view" aria-labelledby="studioHeading">
-      <div class="section-head">
+      <header class="chapter-header">
         <div>
-          <h2 id="studioHeading" class="section-title" data-i18n="studio.title">互動工作臺</h2>
-          <p class="section-sub" data-i18n="studio.sub">自動依模組描述器產生參數介面，即時呼叫並預覽圖像、音訊、冷知識與翻譯結果</p>
+          <p class="chapter-kicker mono"><span class="kicker-num">II.</span> <span data-i18n="studio.kicker">INTERACTIVE WORKBENCH</span></p>
+          <h2 id="studioHeading" class="chapter-title" data-i18n="studio.title">互動工坊</h2>
         </div>
-      </div>
+        <p class="chapter-aside" data-i18n="studio.sub">依模組描述器動態生成參數介面，即時呼叫與預覽</p>
+      </header>
 
-      <div class="studio-layout">
-        <aside class="studio-sidebar" id="studioSidebar" aria-label="Module endpoints"></aside>
+      <div class="studio-grid">
+        <aside class="studio-rail" id="studioSidebar" aria-label="Module endpoints"></aside>
 
-        <div class="studio-main">
-          <div class="endpoint-bar">
-            <div class="endpoint-sig">
-              <span class="method-tag mono" id="studioMethod">GET</span>
-              <code class="endpoint-url" id="studioPath">/api/v1/...</code>
+        <div class="studio-canvas">
+          <div class="studio-top">
+            <div class="studio-sig">
+              <span class="method-pill mono" id="studioMethod">GET</span>
+              <code class="studio-url" id="studioPath">/api/v1/...</code>
             </div>
-            <div class="endpoint-actions">
-              <button type="button" class="btn btn-ghost btn-sm" id="studioCopyURL" data-i18n="studio.copyUrl">複製連結</button>
-              <button type="button" class="btn btn-primary btn-sm" id="studioRunBtn" data-i18n="studio.run">執行請求</button>
+            <div class="studio-actions">
+              <button type="button" class="btn-atelier-ghost btn-sm" id="studioCopyURL" data-i18n="studio.copyUrl">複製連結</button>
+              <button type="button" class="btn-atelier-primary btn-sm" id="studioRunBtn" data-i18n="studio.run">執行請求</button>
             </div>
           </div>
 
           <p class="studio-desc" id="studioDesc"></p>
 
-          <!-- Dynamic parameter form OR specialized translator panel -->
-          <div id="studioInputArea" class="studio-input-area"></div>
+          <div id="studioInputArea" class="studio-inputs"></div>
 
-          <!-- Output area -->
-          <div class="output-panel">
+          <div class="studio-output-wrap">
             <div class="output-bar">
               <div class="output-tabs" role="tablist">
                 <button type="button" class="tab-btn active" data-out-tab="preview" id="tabPreview" data-i18n="studio.tabPreview">預覽</button>
@@ -204,38 +270,34 @@
       </div>
     </section>
 
-    <!-- ==================== VIEW: SYSTEM STATUS ==================== -->
+    <!-- ==================== VIEW 3: SYSTEM STATUS ==================== -->
     <section id="view-status" class="view" aria-labelledby="statusHeading">
-      <div class="section-head">
+      <header class="chapter-header">
         <div>
-          <h2 id="statusHeading" class="section-title" data-i18n="status.title">系統健康與叢集拓撲</h2>
-          <p class="section-sub" data-i18n="status.sub">即時監測所有內建模組、本地／遠端媒體來源與 Hub-Edge mTLS 同步狀態</p>
+          <p class="chapter-kicker mono"><span class="kicker-num">III.</span> <span data-i18n="status.kicker">SYSTEM HEALTH & TOPOLOGY</span></p>
+          <h2 id="statusHeading" class="chapter-title" data-i18n="status.title">健康狀態與叢集拓撲</h2>
         </div>
-        <button type="button" class="btn btn-ghost btn-sm" id="statusRefreshBtn" data-i18n="common.refresh">重新整理</button>
-      </div>
+        <button type="button" class="btn-atelier-ghost btn-sm" id="statusRefreshBtn" data-i18n="common.refresh">重新整理</button>
+      </header>
 
-      <div class="status-banner" id="statusBanner"></div>
+      <dl class="status-ledger" id="statusBanner"></dl>
 
-      <div class="status-columns">
-        <article class="panel">
-          <div class="panel-head">
-            <h3 class="panel-title" data-i18n="status.modulesTitle">模組健康清單</h3>
-          </div>
+      <div class="status-split">
+        <article class="sheet">
+          <h3 class="mini-heading" data-i18n="status.modulesTitle">模組健康清單</h3>
           <div class="health-list" id="statusModuleList"></div>
         </article>
 
-        <article class="panel">
-          <div class="panel-head">
-            <h3 class="panel-title" data-i18n="status.sourcesTitle">媒體來源狀態</h3>
-          </div>
+        <article class="sheet">
+          <h3 class="mini-heading" data-i18n="status.sourcesTitle">媒體來源狀態</h3>
           <div class="table-wrap">
-            <table class="data-table" id="statusSourcesTable">
+            <table class="atelier-table" id="statusSourcesTable">
               <thead>
                 <tr>
                   <th data-i18n="table.module">模組</th>
                   <th data-i18n="table.source">來源</th>
                   <th data-i18n="table.mode">模式</th>
-                  <th data-i18n="table.items">項目（本地／總數）</th>
+                  <th data-i18n="table.items">本地／總數</th>
                   <th data-i18n="table.weight">權重</th>
                   <th data-i18n="table.health">狀態</th>
                 </tr>
@@ -247,21 +309,21 @@
       </div>
     </section>
 
-    <!-- ==================== VIEW: ACTIVITY ==================== -->
+    <!-- ==================== VIEW 4: RECENT ACTIVITY ==================== -->
     <section id="view-activity" class="view" aria-labelledby="activityHeading">
-      <div class="section-head">
+      <header class="chapter-header">
         <div>
-          <h2 id="activityHeading" class="section-title" data-i18n="activity.title">全站即時動態</h2>
-          <p class="section-sub" data-i18n="activity.sub">跨節點彙總之近期 API 調用紀錄（已隱去所有訪客識別資訊）</p>
+          <p class="chapter-kicker mono"><span class="kicker-num">IV.</span> <span data-i18n="activity.kicker">CLUSTER STREAM</span></p>
+          <h2 id="activityHeading" class="chapter-title" data-i18n="activity.title">全站近期動態</h2>
         </div>
-        <button type="button" class="btn btn-ghost btn-sm" id="activityRefreshBtn" data-i18n="common.refresh">重新整理</button>
-      </div>
+        <button type="button" class="btn-atelier-ghost btn-sm" id="activityRefreshBtn" data-i18n="common.refresh">重新整理</button>
+      </header>
 
-      <div class="filter-bar" id="activityFilters"></div>
+      <div class="filter-strip" id="activityFilters"></div>
 
-      <article class="panel">
+      <article class="sheet">
         <div class="table-wrap">
-          <table class="data-table">
+          <table class="atelier-table">
             <thead>
               <tr>
                 <th data-i18n="table.time">時間</th>
@@ -280,20 +342,20 @@
 
   <footer class="footer">
     <div class="footer-inner">
-      <span class="mono muted">hoshi-api · <span id="footerVersion">—</span></span>
-      <span class="muted" data-i18n="footer.note">資料驅動公開介面 · 單一靜態執行檔</span>
+      <span class="footer-brand"><span class="brand-wordmark-sm">hoshi-api</span> <span class="mono muted" id="footerVersion">—</span></span>
+      <span class="muted" data-i18n="footer.note">資料驅動公開工坊 · 單一靜態執行檔</span>
     </div>
   </footer>
 
-  <!-- Lightbox for image previews -->
+  <!-- Full-bleed Lightbox -->
   <div id="lightbox" class="lightbox" hidden aria-modal="true" role="dialog">
     <button type="button" class="lightbox-close" id="lightboxClose" aria-label="Close">&times;</button>
-    <img id="lightboxImg" alt="Full preview">
+    <img id="lightboxImg" alt="Full resolution preview">
   </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="/assets/i18n.js"></script>
-  <script src="/assets/app.js"></script>
+  <script src="/assets/i18n.js?v=__HOSHI_ASSET_VER__"></script>
+  <script src="/assets/app.js?v=__HOSHI_ASSET_VER__"></script>
 </body>
 </html>

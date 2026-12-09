@@ -1,6 +1,6 @@
 /* ==========================================================================
-   hoshi-api — Data-Driven Frontend Runtime
-   100% driven by /api/v1/meta, /api/v1/health, /api/v1/stats, /api/v1/recent
+   hoshi-api — Celestial Atelier Data-Driven Runtime
+   Live specimen gallery, constellation spline chart, and schema-driven Studio
    ========================================================================== */
 (function () {
   "use strict";
@@ -23,6 +23,7 @@
     paramValues: {},
     outputTab: "preview",
     lastResult: null,
+    specimenImageURL: "",
   };
 
   /* ── Helpers ──────────────────────────────────────────────────────── */
@@ -47,7 +48,7 @@
 
   function loc(mapObj, fallback) {
     if (!mapObj || typeof mapObj !== "object") return fallback || "";
-    return mapObj[state.lang] || mapObj["en"] || mapObj["zh-TW"] || Object.values(mapObj)[0] || fallback || "";
+    return mapObj[state.lang] || mapObj["zh-TW"] || mapObj["en"] || Object.values(mapObj)[0] || fallback || "";
   }
 
   function esc(str) {
@@ -76,21 +77,15 @@
     const n = Number(b) || 0;
     if (n <= 0) return "—";
     const units = ["B", "KB", "MB", "GB"];
-    let idx = 0;
-    let val = n;
-    while (val >= 1024 && idx < units.length - 1) {
-      val /= 1024;
-      idx++;
-    }
+    let idx = 0, val = n;
+    while (val >= 1024 && idx < units.length - 1) { val /= 1024; idx++; }
     return (idx === 0 ? val.toFixed(0) : val.toFixed(1)) + " " + units[idx];
   }
 
   function fmtDuration(sec) {
     const s = Number(sec) || 0;
     if (s <= 0) return "";
-    const m = Math.floor(s / 60);
-    const r = s % 60;
-    return m + ":" + String(r).padStart(2, "0");
+    return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
   }
 
   function fmtTime(iso) {
@@ -131,9 +126,7 @@
     return raw.replace(
       /(&quot;(?:\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\&])*&quot;)(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?/g,
       function (match, str, colon, boolVal) {
-        if (str) {
-          return colon ? `<span class="json-key">${str}</span>${colon}` : `<span class="json-str">${str}</span>`;
-        }
+        if (str) return colon ? `<span class="json-key">${str}</span>${colon}` : `<span class="json-str">${str}</span>`;
         if (boolVal) return `<span class="json-bool">${match}</span>`;
         return `<span class="json-num">${match}</span>`;
       }
@@ -163,7 +156,7 @@
     renderAll();
   }
 
-  /* ── Routing ──────────────────────────────────────────────────────── */
+  /* ── View Routing ─────────────────────────────────────────────────── */
 
   function setView(viewName) {
     const allowed = ["overview", "studio", "status", "activity"];
@@ -175,12 +168,10 @@
     document.querySelectorAll(".nav-link").forEach(a => {
       a.classList.toggle("active", a.dataset.view === next);
     });
-    if (next === "overview") {
-      fetchStats();
-      fetchHealth();
-    }
+    if (next === "overview") { fetchStats(); fetchHealth(); }
     if (next === "activity") fetchRecent();
     if (next === "status") fetchHealth();
+    window.scrollTo({ top: 0, behavior: "instant" });
   }
 
   function syncViewFromHash() {
@@ -232,15 +223,91 @@
     } catch (_) {}
   }
 
+  /* ── Living Overview Specimen Showcase ────────────────────────────── */
+
+  async function loadSpecimenImage() {
+    const mods = (state.meta && state.meta.modules) || [];
+    if (!mods.some(m => m.id === "image")) return;
+
+    const imgEl = document.getElementById("specimenImg");
+    const fallbackEl = document.getElementById("specimenFallback");
+    const tagEl = document.getElementById("specimenTag");
+    const nameEl = document.getElementById("specimenName");
+    const metaEl = document.getElementById("specimenMeta");
+
+    try {
+      // Prefer a local source if available so local-res deployments shine immediately.
+      let query = "?category=desktop&delivery=json";
+      const imgHealth = state.health && state.health.modules && state.health.modules.image;
+      const srcs = imgHealth && imgHealth.details && imgHealth.details.sources;
+      if (Array.isArray(srcs)) {
+        const localSrc = srcs.find(s => s.local_count > 0 && s.healthy);
+        if (localSrc) query += "&source=" + encodeURIComponent(localSrc.name);
+      }
+
+      const data = await apiGet("/image/random" + query);
+      const it = data && data.item;
+      if (!it) return;
+
+      const src = safeURL(it.url);
+      if (tagEl) tagEl.textContent = `${it.local_hit ? t("studio.localHit") : t("studio.remoteHit")} · ${it.source}`;
+      if (nameEl) nameEl.textContent = it.name || it.id;
+      if (metaEl) metaEl.textContent = `${it.category} · ${fmtBytes(it.size_bytes)}`;
+
+      if (src && imgEl) {
+        state.specimenImageURL = src;
+        const probe = new Image();
+        probe.referrerPolicy = "no-referrer";
+        probe.onload = () => {
+          imgEl.src = src;
+          imgEl.hidden = false;
+          if (fallbackEl) fallbackEl.hidden = true;
+        };
+        probe.onerror = () => {
+          imgEl.hidden = true;
+          if (fallbackEl) fallbackEl.hidden = false;
+        };
+        probe.src = src;
+      }
+      fetchStats();
+    } catch (_) {}
+  }
+
+  async function loadSpecimenTidbit() {
+    const mods = (state.meta && state.meta.modules) || [];
+    const box = document.getElementById("specimenTidbitBox");
+    if (!mods.some(m => m.id === "tidbit")) {
+      if (box) box.hidden = true;
+      return;
+    }
+    if (box) box.hidden = false;
+
+    const textEl = document.getElementById("specimenTidbitText");
+    const metaEl = document.getElementById("specimenTidbitMeta");
+    const srcEl = document.getElementById("specimenTidbitSource");
+    try {
+      const data = await apiGet(`/tidbit/random?lang=${encodeURIComponent(state.lang)}`);
+      const it = data && data.item;
+      if (!it) return;
+      if (textEl) textEl.textContent = it.content;
+      if (metaEl) metaEl.textContent = `${t("specimen.tidbit")} · ${it.category}`;
+      if (srcEl) srcEl.textContent = it.source ? `— ${it.source}` : "";
+      fetchStats();
+    } catch (_) {}
+  }
+
   async function bootstrap() {
     const baseEl = document.getElementById("heroBaseURL");
     if (baseEl) baseEl.textContent = location.origin + API_PREFIX;
 
     await Promise.allSettled([fetchMeta(), fetchHealth(), fetchStats(), fetchRecent()]);
     renderAll();
+    // Populate living overview specimen showcase non-blockingly.
+    loadSpecimenImage();
+    loadSpecimenTidbit();
   }
 
-  /* ── Render: Overview ─────────────────────────────────────────────── */
+  /* ── Renderers ────────────────────────────────────────────────────── */
 
   function renderAll() {
     renderTelemetryAndStatus();
@@ -258,8 +325,7 @@
       : st === "degraded" ? "badge-degraded"
       : st === "local" ? "badge-neutral"
       : "badge-down";
-    const label = t("state." + st);
-    return `<span class="badge ${cls}"><span class="dot dot-${st === "healthy" ? "ok" : st === "local" ? "ok" : st}"></span>${esc(label)}</span>`;
+    return `<span class="badge ${cls}"><span class="dot dot-${esc(st)}"></span>${esc(t("state." + st))}</span>`;
   }
 
   function renderTelemetryAndStatus() {
@@ -270,60 +336,35 @@
     if (footVer) footVer.textContent = ver;
 
     const h = state.health;
-    const heroSt = document.getElementById("heroStatus");
-    const heroCluster = document.getElementById("heroCluster");
-    const heroUpd = document.getElementById("heroUpdatedAt");
-    const kpiModules = document.getElementById("kpiModules");
-    const kpiHealth = document.getElementById("kpiHealth");
-
-    const mods = (state.meta && state.meta.modules) || [];
-    if (kpiModules) kpiModules.textContent = fmtNum(mods.length);
-
     if (!h) return;
 
     const overall = h.status || "ok";
+    const heroSt = document.getElementById("heroStatus");
     if (heroSt) {
       heroSt.innerHTML = `<span class="dot dot-${esc(overall)}"></span><span>${esc(t("state." + overall))}</span>`;
     }
-    const cl = h.cluster || { mode: "standalone", nodes_online: 1, nodes_total: 1, sync_status: "local" };
-    if (heroCluster) {
-      heroCluster.textContent = `${cl.mode} · ${cl.nodes_online}/${cl.nodes_total} nodes`;
-    }
-    if (heroUpd) {
-      heroUpd.textContent = fmtTime(h.timestamp);
-    }
 
+    const cl = h.cluster || { mode: "standalone", nodes_online: 1, nodes_total: 1, sync_status: "local" };
+    const heroCluster = document.getElementById("heroCluster");
+    if (heroCluster) heroCluster.textContent = `${cl.nodes_online}/${cl.nodes_total} · ${cl.mode}`;
+
+    const heroUpd = document.getElementById("heroUpdatedAt");
+    if (heroUpd) heroUpd.textContent = fmtTime(h.timestamp);
+
+    const mods = (state.meta && state.meta.modules) || [];
     const modHealth = h.modules || {};
     const modEntries = Object.entries(modHealth);
-    const healthyMods = modEntries.filter(([, v]) => v && v.status === "ok").length;
-    if (kpiHealth) {
-      kpiHealth.textContent = `${healthyMods} / ${modEntries.length}`;
-    }
 
-    // Status view banner
     const banner = document.getElementById("statusBanner");
     if (banner) {
       banner.innerHTML = `
-        <div class="status-stat">
-          <span class="status-stat-label">${esc(t("status.overall"))}</span>
-          <span class="status-stat-val">${statusBadgeHTML(overall)}</span>
-        </div>
-        <div class="status-stat">
-          <span class="status-stat-label">${esc(t("status.mode"))}</span>
-          <span class="status-stat-val mono">${esc(cl.mode)}</span>
-        </div>
-        <div class="status-stat">
-          <span class="status-stat-label">${esc(t("status.nodes"))}</span>
-          <span class="status-stat-val mono">${esc(cl.nodes_online)} / ${esc(cl.nodes_total)}</span>
-        </div>
-        <div class="status-stat">
-          <span class="status-stat-label">${esc(t("status.sync"))}</span>
-          <span class="status-stat-val">${statusBadgeHTML(cl.sync_status || "local")}</span>
-        </div>
+        <div><dt>${esc(t("status.overall"))}</dt><dd>${statusBadgeHTML(overall)}</dd></div>
+        <div><dt>${esc(t("status.mode"))}</dt><dd class="mono">${esc(cl.mode)}</dd></div>
+        <div><dt>${esc(t("status.nodes"))}</dt><dd class="mono">${esc(cl.nodes_online)} / ${esc(cl.nodes_total)}</dd></div>
+        <div><dt>${esc(t("status.sync"))}</dt><dd>${statusBadgeHTML(cl.sync_status || "local")}</dd></div>
       `;
     }
 
-    // Status view module list
     const listEl = document.getElementById("statusModuleList");
     if (listEl) {
       if (!modEntries.length) {
@@ -333,20 +374,20 @@
           const desc = mods.find(m => m.id === id);
           const title = desc ? loc(desc.title, id) : id;
           const details = rep.details || {};
-          const metaParts = [];
-          if (details.catalog_items != null) metaParts.push(`${fmtNum(details.catalog_items)} items`);
-          if (details.total_items != null) metaParts.push(`${fmtNum(details.total_items)} items`);
+          const parts = [];
+          if (details.catalog_items != null) parts.push(`${fmtNum(details.catalog_items)} items`);
+          if (details.total_items != null) parts.push(`${fmtNum(details.total_items)} items`);
           if (details.outbound) {
             const ob = details.outbound;
-            metaParts.push(`proxies ${ob.healthy_proxies}/${ob.configured_proxies}`);
-            if (ob.fallback_direct) metaParts.push("direct fallback");
+            parts.push(`proxies ${ob.healthy_proxies}/${ob.configured_proxies}`);
+            if (ob.fallback_direct) parts.push("direct fallback");
           }
-          if (details.cache_entries != null) metaParts.push(`cache ${fmtNum(details.cache_entries)}`);
+          if (details.cache_entries != null) parts.push(`cache ${fmtNum(details.cache_entries)}`);
           return `
             <div class="health-item">
               <div>
-                <div class="health-item-name">${esc(title)} <span class="mono muted" style="font-size:12px;font-weight:400">${esc(id)}</span></div>
-                <div class="health-item-sub mono">${esc(metaParts.join(" · ") || rep.summary || "")}</div>
+                <div class="health-item-name">${esc(title)} <span class="mono muted" style="font-size:11.5px;font-weight:400">${esc(id)}</span></div>
+                <div class="health-item-sub mono">${esc(parts.join(" · ") || rep.summary || "")}</div>
               </div>
               <div>${statusBadgeHTML(rep.status)}</div>
             </div>
@@ -355,14 +396,13 @@
       }
     }
 
-    // Status view media sources table
     const srcBody = document.getElementById("statusSourcesBody");
     if (srcBody) {
       const rows = [];
       for (const [id, rep] of modEntries) {
         const srcs = rep && rep.details && Array.isArray(rep.details.sources) ? rep.details.sources : [];
         for (const s of srcs) {
-          const modeCls = s.type === "local" ? "badge-gold" : s.type === "hybrid" ? "badge-accent" : "badge-neutral";
+          const modeCls = s.type === "local" ? "badge-gold" : s.type === "hybrid" ? "badge-indigo" : "badge-neutral";
           rows.push(`
             <tr>
               <td class="mono">${esc(id)}</td>
@@ -390,14 +430,16 @@
     if (kpiTotal) kpiTotal.textContent = fmtNum(st.total_calls);
     if (kpiToday) kpiToday.textContent = fmtNum(st.today_calls);
 
-    renderTrendChart(st.daily_trend || []);
+    renderConstellationTrend(st.daily_trend || []);
     renderModuleShares(st.global || {}, st.total_calls || 0);
     renderCatalog();
   }
 
-  function renderTrendChart(days) {
+  // Smooth SVG spline area + star-node points (looks graceful at any volume)
+  function renderConstellationTrend(days) {
     const wrap = document.getElementById("trendChart");
     const peakEl = document.getElementById("trendPeak");
+    const readout = document.getElementById("trendHoverReadout");
     if (!wrap) return;
     if (!days.length) {
       wrap.innerHTML = `<div class="empty-state">${esc(t("common.noData"))}</div>`;
@@ -407,37 +449,67 @@
     const maxVal = Math.max(1, ...days.map(d => d.total || 0));
     if (peakEl) peakEl.textContent = `${t("trend.peak")} ${fmtNum(maxVal)}`;
 
-    const w = 620;
-    const h = 172;
-    const padL = 8, padR = 8, padT = 16, padB = 26;
+    const w = 640, h = 140;
+    const padL = 10, padR = 10, padT = 18, padB = 26;
     const innerW = w - padL - padR;
     const innerH = h - padT - padB;
-    const slotW = innerW / days.length;
-    const barW = Math.max(10, Math.min(28, slotW * 0.56));
+    const stepX = days.length > 1 ? innerW / (days.length - 1) : innerW;
 
-    const bars = days.map((pt, idx) => {
-      const val = pt.total || 0;
-      const bh = val > 0 ? Math.max(4, (val / maxVal) * innerH) : 3;
-      const x = padL + idx * slotW + (slotW - barW) / 2;
-      const y = padT + innerH - bh;
-      const label = (pt.day || "").slice(5);
-      const showLabel = idx === 0 || idx === days.length - 1 || idx % 3 === 0;
+    const pts = days.map((d, i) => ({
+      x: padL + i * stepX,
+      y: padT + innerH - ((d.total || 0) / maxVal) * innerH,
+      day: d.day,
+      total: d.total || 0,
+    }));
+
+    // Build smooth cubic bezier curve path
+    let linePath = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[i], p1 = pts[i + 1];
+      const cx = ((p0.x + p1.x) / 2).toFixed(1);
+      linePath += ` C ${cx} ${p0.y.toFixed(1)}, ${cx} ${p1.y.toFixed(1)}, ${p1.x.toFixed(1)} ${p1.y.toFixed(1)}`;
+    }
+    const baseY = (padT + innerH).toFixed(1);
+    const areaPath = `${linePath} L ${pts[pts.length - 1].x.toFixed(1)} ${baseY} L ${pts[0].x.toFixed(1)} ${baseY} Z`;
+
+    const nodes = pts.map((p, i) => {
+      const showLabel = i === 0 || i === pts.length - 1 || i % 3 === 0;
+      const r = p.total > 0 ? 3.4 : 2;
       return `
-        <g>
-          <rect class="${val > 0 ? "chart-bar" : "chart-bar-zero"}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" rx="3">
-            <title>${esc(pt.day)}: ${fmtNum(val)}</title>
-          </rect>
-          ${showLabel ? `<text class="chart-axis-text" x="${(x + barW / 2).toFixed(1)}" y="${h - 6}" text-anchor="middle">${esc(label)}</text>` : ""}
+        <g data-pt-idx="${i}" style="cursor:pointer">
+          <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="12" fill="transparent"/>
+          <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${r}" fill="${p.total > 0 ? "var(--gold)" : "var(--line-strong)"}">
+            <title>${esc(p.day)}: ${fmtNum(p.total)}</title>
+          </circle>
+          ${showLabel ? `<text class="chart-axis-text" x="${p.x.toFixed(1)}" y="${h - 4}" text-anchor="middle">${esc((p.day || "").slice(5))}</text>` : ""}
         </g>
       `;
     }).join("");
 
     wrap.innerHTML = `
-      <svg class="chart-svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="14 day call trend">
-        <line x1="${padL}" y1="${padT + innerH}" x2="${w - padR}" y2="${padT + innerH}" stroke="var(--line-strong)" stroke-width="1"/>
-        ${bars}
+      <svg class="chart-svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="14 day call trajectory">
+        <defs>
+          <linearGradient id="hoshiTrendWash" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="var(--gold)" stop-opacity="0.24"/>
+            <stop offset="100%" stop-color="var(--gold)" stop-opacity="0.0"/>
+          </linearGradient>
+        </defs>
+        <line x1="${padL}" y1="${baseY}" x2="${w - padR}" y2="${baseY}" stroke="var(--line)" stroke-width="1"/>
+        <path d="${areaPath}" fill="url(#hoshiTrendWash)"/>
+        <path d="${linePath}" fill="none" stroke="var(--gold)" stroke-width="1.75" stroke-linecap="round"/>
+        ${nodes}
       </svg>
     `;
+
+    wrap.querySelectorAll("[data-pt-idx]").forEach(g => {
+      g.addEventListener("mouseenter", () => {
+        const pt = pts[Number(g.dataset.ptIdx)];
+        if (pt && readout) readout.textContent = `${pt.day} — ${fmtNum(pt.total)} calls`;
+      });
+      g.addEventListener("mouseleave", () => {
+        if (readout) readout.textContent = t("trend.sub");
+      });
+    });
   }
 
   function renderModuleShares(globalMap, total) {
@@ -458,10 +530,10 @@
     el.innerHTML = entries.map(e => {
       const pct = total > 0 ? Math.round((e.count / total) * 100) : 0;
       return `
-        <div class="share-item">
-          <div class="share-item-head">
+        <div>
+          <div class="share-head">
             <span>${esc(e.title)}</span>
-            <span class="mono muted">${fmtNum(e.count)} (${pct}%)</span>
+            <span class="mono muted">${fmtNum(e.count)} · ${pct}%</span>
           </div>
           <div class="share-track"><div class="share-fill" style="width:${pct}%"></div></div>
         </div>
@@ -480,43 +552,47 @@
       return;
     }
 
-    grid.innerHTML = mods.map(m => {
-      const primaryEp = (m.endpoints && m.endpoints[0]) || { method: "GET", path: m.mount_prefix };
+    grid.innerHTML = mods.map((m, idx) => {
+      const num = String(idx + 1).padStart(2, "0");
       const calls = globalStats[m.id] || 0;
+      const eps = (m.endpoints || []).slice(0, 3);
       return `
-        <article class="mod-card">
+        <article class="mod-folio">
           <div>
-            <div class="mod-top">
-              <span class="mod-cat">${esc(m.category)}</span>
-              <span class="mono muted" style="font-size:11.5px">v${esc(m.version)}</span>
+            <div class="folio-meta mono">
+              <span><span class="folio-index">${num}</span> · ${esc(m.category)}</span>
+              <span>v${esc(m.version)}</span>
             </div>
-            <h3 class="mod-title">${esc(loc(m.title, m.id))}</h3>
-            <p class="mod-summary">${esc(loc(m.summary, ""))}</p>
+            <h3 class="folio-title">${esc(loc(m.title, m.id))}</h3>
+            <p class="folio-summary">${esc(loc(m.summary, ""))}</p>
+            <div class="folio-endpoints">
+              ${eps.map(ep => `
+                <button type="button" class="ep-chip" data-jump-mod="${esc(m.id)}" data-jump-ep="${esc(ep.id)}">
+                  ${esc(ep.method)} ${esc(ep.path)}
+                </button>
+              `).join("")}
+            </div>
           </div>
-          <div class="mod-foot">
-            <span class="mod-endpoint">${esc(primaryEp.method)} ${esc(API_PREFIX + primaryEp.path)}</span>
-            <button type="button" class="mod-cta" data-open-mod="${esc(m.id)}">
+          <div class="folio-foot">
+            <span class="mono muted">${esc(t("catalog.calls"))} · ${fmtNum(calls)}</span>
+            <button type="button" class="folio-cta" data-jump-mod="${esc(m.id)}" data-jump-ep="${esc(eps[0] ? eps[0].id : "")}">
               <span>${esc(t("catalog.try"))}</span>
               <span aria-hidden="true">→</span>
             </button>
           </div>
-          <div class="mono muted" style="font-size:11.5px;margin-top:-10px">${esc(t("catalog.calls"))}: ${fmtNum(calls)}</div>
         </article>
       `;
     }).join("");
 
-    grid.querySelectorAll("[data-open-mod]").forEach(btn => {
+    grid.querySelectorAll("[data-jump-mod]").forEach(btn => {
       btn.addEventListener("click", () => {
-        const mod = mods.find(x => x.id === btn.dataset.openMod);
-        if (mod && mod.endpoints && mod.endpoints.length > 0) {
-          selectEndpoint(mod.id, mod.endpoints[0].id);
-        }
+        if (btn.dataset.jumpEp) selectEndpoint(btn.dataset.jumpMod, btn.dataset.jumpEp);
         location.hash = "#studio";
       });
     });
   }
 
-  /* ── Render: API Studio ───────────────────────────────────────────── */
+  /* ── API Studio ───────────────────────────────────────────────────── */
 
   function currentEndpoint() {
     const mods = (state.meta && state.meta.modules) || [];
@@ -548,8 +624,8 @@
     if (!el) return;
     const mods = (state.meta && state.meta.modules) || [];
     el.innerHTML = mods.map(m => `
-      <div class="sidebar-group">
-        <div class="sidebar-mod-label">${esc(loc(m.title, m.id))}</div>
+      <div class="rail-group">
+        <div class="rail-mod-title">${esc(loc(m.title, m.id))}</div>
         ${(m.endpoints || []).map(ep => `
           <button type="button" class="ep-nav-btn ${state.selectedEpId === ep.id ? "active" : ""}" data-mod="${esc(m.id)}" data-ep="${esc(ep.id)}">
             <span class="ep-method-mini">${esc(ep.method)}</span>
@@ -574,17 +650,13 @@
     for (const p of (ep.params || [])) {
       const val = state.paramValues[p.name];
       if (val == null || String(val).trim() === "") continue;
-      if (p.in === "body") {
-        body[p.name] = p.type === "number" ? Number(val) : String(val);
-      } else {
-        query.set(p.name, String(val));
-      }
+      if (p.in === "body") body[p.name] = p.type === "number" ? Number(val) : String(val);
+      else query.set(p.name, String(val));
     }
 
     const qs = query.toString();
     const relURL = API_PREFIX + ep.path + (qs ? "?" + qs : "");
-    const absURL = location.origin + relURL;
-    return { ep, method: ep.method, relURL, absURL, body: ep.method === "POST" ? body : null };
+    return { ep, method: ep.method, relURL, absURL: location.origin + relURL, body: ep.method === "POST" ? body : null };
   }
 
   function updateEndpointBar() {
@@ -611,7 +683,7 @@
     } else if (!ep.params || !ep.params.length) {
       inputArea.innerHTML = `<p class="muted" style="margin:0;font-size:13px">${esc(t("studio.noParams"))}</p>`;
     } else {
-      inputArea.innerHTML = `<div class="param-grid">${ep.params.map(p => renderParamField(p)).join("")}</div>`;
+      inputArea.innerHTML = `<div class="param-grid">${ep.params.map(renderParamField).join("")}</div>`;
       inputArea.querySelectorAll("[data-param]").forEach(ctrl => {
         const handler = () => {
           state.paramValues[ctrl.dataset.param] = ctrl.value;
@@ -655,7 +727,7 @@
     const translatedText = outData && outData.translated_text ? outData.translated_text : "";
     const detected = outData && outData.detected_source ? outData.detected_source : "";
     const cachedBadge = outData
-      ? `<span class="badge ${outData.cached ? "badge-ok" : "badge-accent"}">${esc(outData.cached ? t("studio.trCached") : t("studio.trLive"))}</span>`
+      ? `<span class="badge ${outData.cached ? "badge-ok" : "badge-gold"}">${esc(outData.cached ? t("studio.trCached") : t("studio.trLive"))}</span>`
       : "";
 
     container.innerHTML = `
@@ -665,18 +737,18 @@
         <select id="trTarget" aria-label="Target language">${renderOpts(tgtParam && tgtParam.options, tgtVal)}</select>
       </div>
       <div class="tr-grid">
-        <div class="tr-box">
+        <div class="tr-pane">
           <textarea id="trInput" placeholder="${esc(t("studio.trPlaceholder"))}">${esc(textVal)}</textarea>
-          <div class="tr-box-foot">
+          <div class="tr-foot">
             <span class="mono" id="trCharCount">${textVal.length} / 5000</span>
-            <span>Ctrl+Enter</span>
+            <span class="mono">Ctrl+Enter</span>
           </div>
         </div>
-        <div class="tr-box">
-          <div class="tr-result-body" id="trOutput">${translatedText ? esc(translatedText) : `<span class="muted">${esc(t("studio.trOutputPlaceholder"))}</span>`}</div>
-          <div class="tr-box-foot">
+        <div class="tr-pane">
+          <div class="tr-result-body" id="trOutput">${translatedText ? esc(translatedText) : `<span class="muted" style="font-family:var(--font-sans);font-size:13.5px">${esc(t("studio.trOutputPlaceholder"))}</span>`}</div>
+          <div class="tr-foot">
             <span>${detected ? `${esc(t("studio.trDetected"))}: <strong class="mono">${esc(detected)}</strong> ` : ""}${cachedBadge}</span>
-            ${translatedText ? `<button type="button" class="copy-inline" id="trCopyOut">${esc(t("common.copy"))}</button>` : ""}
+            ${translatedText ? `<button type="button" class="ep-chip" id="trCopyOut">${esc(t("common.copy"))}</button>` : ""}
           </div>
         </div>
       </div>
@@ -686,8 +758,6 @@
     const tgtEl = document.getElementById("trTarget");
     const inEl = document.getElementById("trInput");
     const cntEl = document.getElementById("trCharCount");
-    const swapBtn = document.getElementById("trSwapBtn");
-    const copyOut = document.getElementById("trCopyOut");
 
     srcEl.addEventListener("change", () => { state.paramValues.source = srcEl.value; });
     tgtEl.addEventListener("change", () => { state.paramValues.target = tgtEl.value; });
@@ -696,26 +766,18 @@
       if (cntEl) cntEl.textContent = `${inEl.value.length} / 5000`;
     });
     inEl.addEventListener("keydown", e => {
-      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
-        e.preventDefault();
-        runStudioRequest();
-      }
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); runStudioRequest(); }
     });
-    swapBtn.addEventListener("click", () => {
+    document.getElementById("trSwapBtn")?.addEventListener("click", () => {
       if (srcEl.value === "auto") return;
-      const prevSrc = srcEl.value;
+      const prev = srcEl.value;
       srcEl.value = tgtEl.value;
-      tgtEl.value = prevSrc;
+      tgtEl.value = prev;
       state.paramValues.source = srcEl.value;
       state.paramValues.target = tgtEl.value;
-      if (translatedText) {
-        state.paramValues.text = translatedText;
-        inEl.value = translatedText;
-      }
+      if (translatedText) { state.paramValues.text = translatedText; inEl.value = translatedText; }
     });
-    if (copyOut) {
-      copyOut.addEventListener("click", () => copyText(translatedText));
-    }
+    document.getElementById("trCopyOut")?.addEventListener("click", () => copyText(translatedText));
   }
 
   async function runStudioRequest() {
@@ -723,65 +785,36 @@
     if (!spec) return;
 
     const runBtn = document.getElementById("studioRunBtn");
-    if (runBtn) {
-      runBtn.disabled = true;
-      runBtn.textContent = t("studio.running");
-    }
+    if (runBtn) { runBtn.disabled = true; runBtn.textContent = t("studio.running"); }
 
     const started = performance.now();
     try {
       const fetchOpts = { method: spec.method, headers: {} };
-      let fetchURL = spec.relURL;
       if (spec.method === "POST") {
         fetchOpts.headers["Content-Type"] = "application/json";
         fetchOpts.body = JSON.stringify(spec.body || {});
       }
-
-      // If user chose redirect/stream on image/music, let's fetch directly or inspect response type cleanly.
-      const res = await fetch(fetchURL, fetchOpts);
+      const res = await fetch(spec.relURL, fetchOpts);
       const latencyMs = Math.round(performance.now() - started);
       const ct = (res.headers.get("content-type") || "").toLowerCase();
       const reqId = res.headers.get("x-request-id") || "";
 
-      let json = null;
-      let blobURL = null;
-      let mediaType = null;
-
+      let json = null, blobURL = null, mediaType = null;
       if (ct.includes("application/json")) {
         json = await res.json();
       } else if (ct.startsWith("image/") || ct.startsWith("audio/")) {
-        const blob = await res.blob();
-        blobURL = URL.createObjectURL(blob);
+        blobURL = URL.createObjectURL(await res.blob());
         mediaType = ct.startsWith("image/") ? "image" : "audio";
       } else {
-        const txt = await res.text();
-        json = { raw: txt };
+        json = { raw: await res.text() };
       }
 
-      state.lastResult = {
-        ok: res.ok,
-        status: res.status,
-        latencyMs,
-        reqId,
-        json,
-        blobURL,
-        mediaType,
-        finalURL: res.url,
-      };
+      state.lastResult = { ok: res.ok, status: res.status, latencyMs, reqId, json, blobURL, mediaType, finalURL: res.url };
     } catch (err) {
-      state.lastResult = {
-        ok: false,
-        status: 0,
-        latencyMs: Math.round(performance.now() - started),
-        json: { error: { code: "network_error", message: String(err) } },
-      };
+      state.lastResult = { ok: false, status: 0, latencyMs: Math.round(performance.now() - started), json: { error: { code: "network_error", message: String(err) } } };
     } finally {
-      if (runBtn) {
-        runBtn.disabled = false;
-        runBtn.textContent = t("studio.run");
-      }
+      if (runBtn) { runBtn.disabled = false; runBtn.textContent = t("studio.run"); }
       renderStudioStage();
-      // Refresh live stats unobtrusively after an invocation.
       fetchStats();
     }
   }
@@ -799,8 +832,7 @@
     const r = state.lastResult;
     if (metaEl) {
       if (r) {
-        const cls = r.ok ? "badge-ok" : "badge-down";
-        metaEl.innerHTML = `<span class="badge ${cls}">HTTP ${esc(r.status || "ERR")}</span><span>${esc(r.latencyMs)} ms</span>${r.reqId ? `<span>${esc(r.reqId)}</span>` : ""}`;
+        metaEl.innerHTML = `<span class="badge ${r.ok ? "badge-ok" : "badge-down"}">HTTP ${esc(r.status || "ERR")}</span><span>${esc(r.latencyMs)} ms</span>${r.reqId ? `<span>${esc(r.reqId)}</span>` : ""}`;
       } else {
         metaEl.innerHTML = "";
       }
@@ -832,14 +864,9 @@
       return;
     }
 
-    // Specialized rich preview mode
     const kind = spec.ep.preview;
     if (r.blobURL && r.mediaType === "image") {
-      outEl.innerHTML = `
-        <div class="preview-image-stage">
-          <div class="preview-frame"><img src="${r.blobURL}" alt="preview" id="studioImgPreview"></div>
-        </div>
-      `;
+      outEl.innerHTML = `<div class="preview-image-stage"><div class="preview-frame"><img src="${r.blobURL}" alt="preview" id="studioImgPreview"></div></div>`;
       wireLightboxImage("studioImgPreview", r.blobURL);
       return;
     }
@@ -859,10 +886,10 @@
           <div class="preview-meta-row">
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
               <span class="badge badge-neutral">${esc(it.category)}</span>
-              <span class="badge ${it.local_hit ? "badge-gold" : "badge-accent"}">${esc(it.local_hit ? t("studio.localHit") : t("studio.remoteHit"))} · ${esc(it.source)}</span>
+              <span class="badge ${it.local_hit ? "badge-gold" : "badge-indigo"}">${esc(it.local_hit ? t("studio.localHit") : t("studio.remoteHit"))} · ${esc(it.source)}</span>
               <span class="mono muted">${fmtBytes(it.size_bytes)}</span>
             </div>
-            ${imgSrc ? `<a href="${esc(imgSrc)}" target="_blank" rel="noopener" class="mod-cta">${esc(t("studio.openOriginal"))} →</a>` : ""}
+            ${imgSrc ? `<a href="${esc(imgSrc)}" target="_blank" rel="noopener" class="folio-cta">${esc(t("studio.openOriginal"))} →</a>` : ""}
           </div>
         </div>
       `;
@@ -877,11 +904,11 @@
         <div class="preview-audio-stage">
           <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline">
             <div>
-              <div style="font-size:16px;font-weight:700">${esc(it.title)}</div>
+              <div style="font-family:var(--font-serif);font-size:20px;font-weight:600">${esc(it.title)}</div>
               <div class="muted" style="font-size:13px">${esc(it.artist)}${it.album ? " · " + esc(it.album) : ""}</div>
             </div>
             <div style="display:flex;gap:8px;align-items:center">
-              <span class="badge ${it.local_hit ? "badge-gold" : "badge-accent"}">${esc(it.local_hit ? t("studio.localHit") : t("studio.remoteHit"))} · ${esc(it.source)}</span>
+              <span class="badge ${it.local_hit ? "badge-gold" : "badge-indigo"}">${esc(it.local_hit ? t("studio.localHit") : t("studio.remoteHit"))} · ${esc(it.source)}</span>
               ${it.duration_sec ? `<span class="mono muted">${fmtDuration(it.duration_sec)}</span>` : ""}
               <span class="mono muted">${fmtBytes(it.size_bytes)}</span>
             </div>
@@ -907,7 +934,6 @@
       return;
     }
 
-    // Default / translate / list JSON
     outEl.innerHTML = `<pre class="code-block">${highlightJSON(r.json)}</pre>`;
   }
 
@@ -916,23 +942,20 @@
     const lb = document.getElementById("lightbox");
     const lbImg = document.getElementById("lightboxImg");
     if (!img || !lb || !lbImg) return;
-    img.addEventListener("click", () => {
-      lbImg.src = src;
-      lb.hidden = false;
-    });
+    img.addEventListener("click", () => { lbImg.src = src; lb.hidden = false; });
   }
 
-  /* ── Render: Activity ─────────────────────────────────────────────── */
+  /* ── Activity ─────────────────────────────────────────────────────── */
 
   function renderActivityFilters() {
     const bar = document.getElementById("activityFilters");
     if (!bar) return;
     const mods = (state.meta && state.meta.modules) || [];
-    const chips = [{ id: "all", label: t("activity.all") }].concat(
+    const items = [{ id: "all", label: t("activity.all") }].concat(
       mods.map(m => ({ id: m.id, label: loc(m.title, m.id) }))
     );
-    bar.innerHTML = chips.map(c =>
-      `<button type="button" class="chip ${state.activityFilter === c.id ? "active" : ""}" data-act-filter="${esc(c.id)}">${esc(c.label)}</button>`
+    bar.innerHTML = items.map(c =>
+      `<button type="button" class="filter-tab ${state.activityFilter === c.id ? "active" : ""}" data-act-filter="${esc(c.id)}">${esc(c.label)}</button>`
     ).join("");
     bar.querySelectorAll("[data-act-filter]").forEach(btn => {
       btn.addEventListener("click", () => {
@@ -989,20 +1012,30 @@
         state.lang = langSelect.value;
         localStorage.setItem(LANG_KEY, state.lang);
         applyI18n();
+        loadSpecimenTidbit();
       });
     }
 
     window.addEventListener("hashchange", syncViewFromHash);
     syncViewFromHash();
 
-    document.getElementById("copyBaseEndpoint")?.addEventListener("click", () => {
-      copyText(location.origin + API_PREFIX);
-    });
+    document.getElementById("copyBaseEndpoint")?.addEventListener("click", () => copyText(location.origin + API_PREFIX));
     document.getElementById("studioCopyURL")?.addEventListener("click", () => {
       const spec = buildRequestSpec();
       if (spec) copyText(spec.absURL);
     });
     document.getElementById("studioRunBtn")?.addEventListener("click", runStudioRequest);
+
+    document.getElementById("specimenRefreshImg")?.addEventListener("click", loadSpecimenImage);
+    document.getElementById("specimenRefreshTidbit")?.addEventListener("click", loadSpecimenTidbit);
+    document.getElementById("specimenImg")?.addEventListener("click", () => {
+      const lb = document.getElementById("lightbox");
+      const lbImg = document.getElementById("lightboxImg");
+      if (state.specimenImageURL && lb && lbImg) {
+        lbImg.src = state.specimenImageURL;
+        lb.hidden = false;
+      }
+    });
 
     document.querySelectorAll("[data-out-tab]").forEach(btn => {
       btn.addEventListener("click", () => {
@@ -1011,10 +1044,7 @@
       });
     });
 
-    document.getElementById("statusRefreshBtn")?.addEventListener("click", () => {
-      fetchHealth();
-      fetchStats();
-    });
+    document.getElementById("statusRefreshBtn")?.addEventListener("click", () => { fetchHealth(); fetchStats(); });
     document.getElementById("activityRefreshBtn")?.addEventListener("click", fetchRecent);
 
     const lb = document.getElementById("lightbox");

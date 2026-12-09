@@ -1,11 +1,15 @@
-// Package web serves the embedded data-driven modern frontend for hoshi-api.
+// Package web serves the embedded data-driven modern frontend for hoshi-api
+// with automatic content-hash asset versioning so upgrades never serve stale CSS/JS.
 package web
 
 import (
 	"bytes"
+	"crypto/sha256"
 	"embed"
+	"encoding/hex"
 	"io/fs"
 	"net/http"
+	"sort"
 	"strings"
 )
 
@@ -13,7 +17,7 @@ import (
 var assetFS embed.FS
 
 // Handler returns an HTTP handler serving the embedded frontend with apiPrefix
-// injected into index.html so the SPA works cleanly under any configured prefix.
+// and an automatic content hash injected into index.html.
 func Handler(apiPrefix string) http.Handler {
 	sub, err := fs.Sub(assetFS, "assets")
 	if err != nil {
@@ -23,11 +27,14 @@ func Handler(apiPrefix string) http.Handler {
 	if err != nil {
 		panic(err)
 	}
+	assetVer := computeAssetVersion(sub)
 	prefix := strings.TrimRight(strings.TrimSpace(apiPrefix), "/")
 	if prefix == "" {
 		prefix = "/api/v1"
 	}
 	renderedIndex := bytes.ReplaceAll(rawIndex, []byte("__HOSHI_API_PREFIX__"), []byte(prefix))
+	renderedIndex = bytes.ReplaceAll(renderedIndex, []byte("__HOSHI_ASSET_VER__"), []byte(assetVer))
+
 	fileServer := http.FileServer(http.FS(sub))
 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -58,11 +65,36 @@ func Handler(apiPrefix string) http.Handler {
 		if strings.HasPrefix(p, "/assets/") {
 			r2 := r.Clone(r.Context())
 			r2.URL.Path = strings.TrimPrefix(p, "/assets")
-			w.Header().Set("Cache-Control", "public, max-age=3600")
+			if r.URL.Query().Get("v") == assetVer {
+				w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+			} else {
+				w.Header().Set("Cache-Control", "no-cache")
+			}
 			fileServer.ServeHTTP(w, r2)
 			return
 		}
-		// Clean 404 for unknown paths rather than silently serving index.html on typos.
 		http.NotFound(w, r)
 	})
+}
+
+func computeAssetVersion(sub fs.FS) string {
+	entries, err := fs.ReadDir(sub, ".")
+	if err != nil {
+		return "v1"
+	}
+	names := make([]string, 0, len(entries))
+	for _, e := range entries {
+		if !e.IsDir() {
+			names = append(names, e.Name())
+		}
+	}
+	sort.Strings(names)
+	h := sha256.New()
+	for _, name := range names {
+		h.Write([]byte(name))
+		if data, err := fs.ReadFile(sub, name); err == nil {
+			h.Write(data)
+		}
+	}
+	return hex.EncodeToString(h.Sum(nil))[:10]
 }
