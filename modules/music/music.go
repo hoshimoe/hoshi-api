@@ -106,6 +106,36 @@ func (m *Module) Describe() module.Descriptor {
 						Options: srcOpts,
 					},
 					{
+						Name:        "min_size",
+						In:          "query",
+						Type:        "string",
+						Placeholder: "e.g. 2mb",
+						Label: module.LocalizedText{
+							"zh-TW": "體積下限", "zh-CN": "体积下限", "en": "Min Size", "ja": "最小サイズ",
+						},
+						Description: module.LocalizedText{
+							"zh-TW": "支援 B / byte / KB / MB / GB",
+							"zh-CN": "支持 B / byte / KB / MB / GB",
+							"en":    "Units: B / byte / KB / MB / GB",
+							"ja":    "単位：B / byte / KB / MB / GB",
+						},
+					},
+					{
+						Name:        "max_size",
+						In:          "query",
+						Type:        "string",
+						Placeholder: "e.g. 50mb",
+						Label: module.LocalizedText{
+							"zh-TW": "體積上限", "zh-CN": "体积上限", "en": "Max Size", "ja": "最大サイズ",
+						},
+						Description: module.LocalizedText{
+							"zh-TW": "支援 B / byte / KB / MB / GB",
+							"zh-CN": "支持 B / byte / KB / MB / GB",
+							"en":    "Units: B / byte / KB / MB / GB",
+							"ja":    "単位：B / byte / KB / MB / GB",
+						},
+					},
+					{
 						Name:        "count",
 						In:          "query",
 						Type:        "number",
@@ -376,6 +406,10 @@ func (m *Module) handleRandom(w http.ResponseWriter, r *http.Request) {
 	maxSize, err := httpkit.ParseByteSize(q.Get("max_size"))
 	if err != nil {
 		httpkit.WriteError(w, r, http.StatusBadRequest, "invalid_parameter", "invalid max_size: "+err.Error(), false, nil)
+		return
+	}
+	if minSize > 0 && maxSize > 0 && minSize > maxSize {
+		httpkit.WriteError(w, r, http.StatusBadRequest, "invalid_parameter", "min_size must be less than or equal to max_size", false, map[string]any{"field_errors": map[string]string{"min_size": "exceeds max_size"}})
 		return
 	}
 

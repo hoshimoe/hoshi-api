@@ -634,8 +634,8 @@
     const maxVal = Math.max(1, ...days.map(d => d.total || 0));
     if (peakEl) peakEl.textContent = `${t("trend.peak")} ${fmtNum(maxVal)}`;
 
-    const w = 640, h = 150;
-    const padL = 12, padR = 12, padT = 18, padB = 26;
+    const w = 640, h = 152;
+    const padL = 14, padR = 14, padT = 18, padB = 26;
     const innerW = w - padL - padR;
     const innerH = h - padT - padB;
     const stepX = days.length > 1 ? innerW / (days.length - 1) : innerW;
@@ -645,6 +645,7 @@
       y: padT + innerH - ((d.total || 0) / maxVal) * innerH,
       day: d.day,
       total: d.total || 0,
+      byModule: d.by_module || {},
     }));
 
     let linePath = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
@@ -660,12 +661,9 @@
     const nodes = pts.map((p, i) => {
       const showLabel = i === 0 || i === pts.length - 1 || i % 3 === 0;
       return `
-        <g data-pt-idx="${i}" style="cursor:pointer">
-          <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="12" fill="transparent"/>
-          ${p.total > 0 ? `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="7.5" fill="var(--gold)" opacity="0.22"/>` : ""}
-          <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${p.total > 0 ? 3.5 : 2.1}" fill="${p.total > 0 ? "var(--gold-bright)" : "var(--line-strong)"}">
-            <title>${esc(p.day)}: ${fmtNum(p.total)}</title>
-          </circle>
+        <g>
+          ${p.total > 0 ? `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="7" fill="var(--gold)" opacity="0.20"/>` : ""}
+          <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${p.total > 0 ? 3.4 : 2.0}" fill="${p.total > 0 ? "var(--gold-bright)" : "var(--line-strong)"}"/>
           ${showLabel ? `<text class="chart-axis-text" x="${p.x.toFixed(1)}" y="${h - 4}" text-anchor="middle">${esc((p.day || "").slice(5))}</text>` : ""}
         </g>
       `;
@@ -690,18 +688,96 @@
         <path d="${areaPath}" fill="url(#hoshiTrendWash)"/>
         <path d="${linePath}" fill="none" stroke="url(#hoshiSplineStroke)" stroke-width="2.2" stroke-linecap="round"/>
         ${nodes}
+        <g class="chart-hover-layer" id="trendHoverLayer" style="opacity:0;pointer-events:none">
+          <line class="chart-crosshair" id="trendCrosshair" x1="0" y1="${padT - 8}" x2="0" y2="${baseY}"/>
+          <circle id="trendActiveHalo" cx="0" cy="0" r="10.5" fill="var(--gold)" opacity="0.24"/>
+          <circle id="trendActiveDot" cx="0" cy="0" r="4.8" fill="var(--gold-bright)" stroke="var(--surface-solid)" stroke-width="2"/>
+        </g>
+        <rect class="chart-hit-area" x="0" y="0" width="${w}" height="${h}" fill="transparent"/>
       </svg>
+      <div class="chart-tooltip" id="trendTooltip" aria-hidden="true"></div>
     `;
 
-    wrap.querySelectorAll("[data-pt-idx]").forEach(g => {
-      g.addEventListener("mouseenter", () => {
-        const pt = pts[Number(g.dataset.ptIdx)];
-        if (pt && readout) readout.textContent = `${pt.day} — ${fmtNum(pt.total)} ${t("trend.unitCalls")}`;
-      });
-      g.addEventListener("mouseleave", () => {
-        if (readout) readout.textContent = t("trend.sub");
-      });
-    });
+    const svg = wrap.querySelector(".chart-svg");
+    const hoverLayer = document.getElementById("trendHoverLayer");
+    const crosshair = document.getElementById("trendCrosshair");
+    const activeHalo = document.getElementById("trendActiveHalo");
+    const activeDot = document.getElementById("trendActiveDot");
+    const tooltip = document.getElementById("trendTooltip");
+    const mods = (state.meta && state.meta.modules) || [];
+    let lastIdx = -1;
+
+    const showPoint = (idx) => {
+      const pt = pts[idx];
+      if (!pt || !svg || !hoverLayer || !crosshair || !activeHalo || !activeDot || !tooltip) return;
+
+      const xStr = pt.x.toFixed(1);
+      const yStr = pt.y.toFixed(1);
+      crosshair.setAttribute("x1", xStr);
+      crosshair.setAttribute("x2", xStr);
+      activeHalo.setAttribute("cx", xStr);
+      activeHalo.setAttribute("cy", yStr);
+      activeDot.setAttribute("cx", xStr);
+      activeDot.setAttribute("cy", yStr);
+      hoverLayer.style.opacity = "1";
+
+      if (readout) readout.textContent = `${pt.day} — ${fmtNum(pt.total)} ${t("trend.unitCalls")}`;
+
+      if (idx !== lastIdx) {
+        lastIdx = idx;
+        const modRows = Object.entries(pt.byModule)
+          .filter(([, cnt]) => Number(cnt) > 0)
+          .sort((a, b) => Number(b[1]) - Number(a[1]))
+          .map(([id, cnt], mi) => {
+            const desc = mods.find(m => m.id === id);
+            const title = desc ? loc(desc.title, id) : id;
+            const mt = moduleTheme(id, mi);
+            return `
+              <div class="chart-tooltip-mod-row">
+                <span class="chart-tooltip-mod-name"><span class="share-swatch" style="background:${mt.colorVar}"></span><span>${esc(title)}</span></span>
+                <span class="mono">${fmtNum(cnt)}</span>
+              </div>
+            `;
+          }).join("");
+
+        tooltip.innerHTML = `
+          <div class="chart-tooltip-day mono">${esc(pt.day)}</div>
+          <div class="chart-tooltip-val mono">${fmtNum(pt.total)} ${esc(t("trend.unitCalls"))}</div>
+          ${modRows ? `<div class="chart-tooltip-mods">${modRows}</div>` : ""}
+        `;
+      }
+
+      tooltip.classList.add("is-visible");
+      const wrapRect = wrap.getBoundingClientRect();
+      const px = (pt.x / w) * wrapRect.width;
+      const tipW = tooltip.offsetWidth || 160;
+      let left = px + 14;
+      if (left + tipW > wrapRect.width - 4) {
+        left = px - tipW - 14;
+      }
+      left = Math.max(4, Math.min(wrapRect.width - tipW - 4, left));
+      tooltip.style.left = `${left.toFixed(1)}px`;
+    };
+
+    const handlePointer = (e) => {
+      const rect = svg.getBoundingClientRect();
+      if (!rect.width) return;
+      const svgX = ((e.clientX - rect.left) / rect.width) * w;
+      const rawIdx = stepX > 0 ? Math.round((svgX - padL) / stepX) : 0;
+      const idx = Math.max(0, Math.min(pts.length - 1, rawIdx));
+      showPoint(idx);
+    };
+
+    const hideHover = () => {
+      lastIdx = -1;
+      if (hoverLayer) hoverLayer.style.opacity = "0";
+      if (tooltip) tooltip.classList.remove("is-visible");
+      if (readout) readout.textContent = t("trend.sub");
+    };
+
+    svg.addEventListener("pointermove", handlePointer);
+    svg.addEventListener("pointerdown", handlePointer);
+    wrap.addEventListener("pointerleave", hideHover);
   }
 
   function renderModuleShares(globalMap, total) {
@@ -922,11 +998,13 @@
   function renderParamField(p) {
     const val = state.paramValues[p.name] != null ? String(state.paramValues[p.name]) : "";
     const id = "param_" + p.name;
+    const descText = loc(p.description, "");
+    const hintHTML = descText ? `<span class="field-hint">${esc(descText)}</span>` : "";
     if (p.type === "select" && Array.isArray(p.options)) {
       const opts = p.options.map(o =>
         `<option value="${esc(o.value)}" ${val === String(o.value) ? "selected" : ""}>${esc(formatOptionLabel(o))}</option>`
       ).join("");
-      return `<div class="field"><label for="${esc(id)}">${esc(loc(p.label, p.name))}</label><select id="${esc(id)}" data-param="${esc(p.name)}">${opts}</select></div>`;
+      return `<div class="field"><label for="${esc(id)}">${esc(loc(p.label, p.name))}</label><select id="${esc(id)}" data-param="${esc(p.name)}">${opts}</select>${hintHTML}</div>`;
     }
     if (p.type === "combobox" && Array.isArray(p.options)) {
       const placeholder = p.placeholder || t("studio.comboboxPlaceholder");
@@ -946,17 +1024,18 @@
             </div>
             <div class="combobox-menu" role="listbox" data-cb-menu="${esc(p.name)}" hidden></div>
           </div>
+          ${hintHTML}
         </div>
       `;
     }
     if (p.type === "textarea") {
       const maxAttr = p.max != null ? ` maxlength="${esc(p.max)}"` : "";
-      return `<div class="field" style="grid-column:1 / -1"><label for="${esc(id)}">${esc(loc(p.label, p.name))}</label><textarea id="${esc(id)}" rows="3" data-param="${esc(p.name)}" placeholder="${esc(p.placeholder || "")}"${maxAttr}>${esc(val)}</textarea></div>`;
+      return `<div class="field" style="grid-column:1 / -1"><label for="${esc(id)}">${esc(loc(p.label, p.name))}</label><textarea id="${esc(id)}" rows="3" data-param="${esc(p.name)}" placeholder="${esc(p.placeholder || "")}"${maxAttr}>${esc(val)}</textarea>${hintHTML}</div>`;
     }
     const inputType = p.type === "number" ? "number" : "text";
     const minAttr = p.min != null ? ` min="${esc(p.min)}"` : "";
     const maxAttr = p.max != null ? ` max="${esc(p.max)}"` : "";
-    return `<div class="field"><label for="${esc(id)}">${esc(loc(p.label, p.name))}</label><input id="${esc(id)}" type="${inputType}" data-param="${esc(p.name)}" value="${esc(val)}" placeholder="${esc(p.placeholder || "")}"${minAttr}${maxAttr}></div>`;
+    return `<div class="field"><label for="${esc(id)}">${esc(loc(p.label, p.name))}</label><input id="${esc(id)}" type="${inputType}" data-param="${esc(p.name)}" value="${esc(val)}" placeholder="${esc(p.placeholder || "")}"${minAttr}${maxAttr}>${hintHTML}</div>`;
   }
 
   function closeAllComboboxes(exceptName) {

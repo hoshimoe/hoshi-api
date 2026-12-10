@@ -248,9 +248,9 @@ func DecodeCursor(cursor string, dst any) error {
 	return nil
 }
 
-var byteSizeRe = regexp.MustCompile(`(?i)^\s*([0-9]+(?:\.[0-9]+)?)\s*([kmgt]?i?b)?\s*$`)
+var byteSizeRe = regexp.MustCompile(`(?i)^\s*([0-9]+(?:\.[0-9]+)?)\s*(bytes?|[kmgt]?i?b)?\s*$`)
 
-// ParseByteSize parses human byte limits such as "512kb", "2mb", "1048576".
+// ParseByteSize parses human byte limits such as "512b", "512byte", "512kb", "2mb", "1gb", "1048576".
 // Empty input returns 0, nil.
 func ParseByteSize(input string) (int64, error) {
 	s := strings.TrimSpace(input)
@@ -259,7 +259,7 @@ func ParseByteSize(input string) (int64, error) {
 	}
 	m := byteSizeRe.FindStringSubmatch(s)
 	if len(m) != 3 {
-		return 0, fmt.Errorf("expected <number>[b|kb|mb|gb|tb], got %q", input)
+		return 0, fmt.Errorf("expected <number>[b|byte|kb|mb|gb|tb], got %q", input)
 	}
 	val, err := strconv.ParseFloat(m[1], 64)
 	if err != nil || val < 0 {
@@ -268,7 +268,7 @@ func ParseByteSize(input string) (int64, error) {
 	unit := strings.ToLower(m[2])
 	var mult float64
 	switch unit {
-	case "", "b":
+	case "", "b", "byte", "bytes":
 		mult = 1
 	case "kb", "kib":
 		mult = 1024

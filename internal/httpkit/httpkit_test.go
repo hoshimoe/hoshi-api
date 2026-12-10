@@ -65,8 +65,12 @@ func TestParseByteSize(t *testing.T) {
 	}{
 		{"", 0},
 		{"512", 512},
+		{"512b", 512},
+		{"512byte", 512},
+		{"512 bytes", 512},
 		{"2kb", 2048},
 		{"1.5MB", 1572864},
+		{"1GB", 1073741824},
 		{"1GiB", 1073741824},
 	}
 	for _, tc := range cases {

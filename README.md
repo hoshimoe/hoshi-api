@@ -61,7 +61,7 @@ hoshi build
 | 本地資源 | `GET /api/v1/res/{module}/{source}/{id}` | 受白名單與 `os.Root` 保護的本地媒體直出（支援 `Range`） |
 | 圖像 | `GET /api/v1/image/random` | 隨機圖像（`category`、`source`、`min_size`、`max_size`、`delivery=redirect\|stream\|json`、`count`） |
 | 圖像 | `GET /api/v1/image/categories` / `sources` | 分類統計與來源狀態 |
-| 音樂 | `GET /api/v1/music/random` | 隨機音樂（`artist`、`source`、`delivery`、`count`） |
+| 音樂 | `GET /api/v1/music/random` | 隨機音樂（`artist`、`source`、`min_size`、`max_size`、`delivery`、`count`） |
 | 音樂 | `GET /api/v1/music/tracks` | 游標分頁曲目檢索（`artist`、`q`、`limit`、`cursor`） |
 | 音樂 | `GET /api/v1/music/artists` / `sources` | 歌手統計與來源狀態 |
 | 冷知識 | `GET /api/v1/tidbit/random` | 隨機冷知識（`lang`、`category`、`count`） |

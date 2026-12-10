@@ -77,7 +77,7 @@ window.HOSHI_I18N = {
     "common.copy": "複製",
     "common.copied": "已複製到剪貼簿",
     "common.noData": "暫無資料",
-    "footer.note": "© 2026 hoshi-api"
+    "footer.note": "© 2026 Hoshi API"
   },
   "zh-CN": {
     "nav.overview": "概览",
@@ -156,7 +156,7 @@ window.HOSHI_I18N = {
     "common.copy": "复制",
     "common.copied": "已复制到剪贴板",
     "common.noData": "暂无数据",
-    "footer.note": "© 2026 hoshi-api"
+    "footer.note": "© 2026 Hoshi API"
   },
   "en": {
     "nav.overview": "Overview",
@@ -235,7 +235,7 @@ window.HOSHI_I18N = {
     "common.copy": "Copy",
     "common.copied": "Copied to clipboard",
     "common.noData": "No records yet",
-    "footer.note": "© 2026 hoshi-api"
+    "footer.note": "© 2026 Hoshi API"
   },
   "ja": {
     "nav.overview": "概要",
@@ -314,6 +314,6 @@ window.HOSHI_I18N = {
     "common.copy": "コピー",
     "common.copied": "コピーしました",
     "common.noData": "データがありません",
-    "footer.note": "© 2026 hoshi-api"
+    "footer.note": "© 2026 Hoshi API"
   }
 };

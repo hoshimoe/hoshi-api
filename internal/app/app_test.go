@@ -161,11 +161,26 @@ modules:
 	if p := findParam("image", "image_random", "category"); p == nil || p.Type != "select" || !hasOpt(p, "desktop", 1) {
 		t.Fatalf("expected image category select with desktop count, got %+v", p)
 	}
+	if p := findParam("image", "image_random", "min_size"); p == nil || len(p.Description) == 0 {
+		t.Fatalf("expected image min_size param with unit hint description, got %+v", p)
+	}
+	if p := findParam("image", "image_random", "max_size"); p == nil || len(p.Description) == 0 {
+		t.Fatalf("expected image max_size param with unit hint description, got %+v", p)
+	}
 	if p := findParam("music", "music_random", "artist"); p == nil || p.Type != "combobox" || !hasOpt(p, "Hoshi", 2) {
 		t.Fatalf("expected music artist combobox with Hoshi(2), got %+v", p)
 	}
+	if p := findParam("music", "music_random", "min_size"); p == nil || len(p.Description) == 0 {
+		t.Fatalf("expected music min_size param with unit hint description, got %+v", p)
+	}
 	if p := findParam("music", "music_tracks", "source"); p == nil || p.Type != "select" || !hasOpt(p, "local-disk", 2) {
 		t.Fatalf("expected music_tracks source select with local-disk(2), got %+v", p)
+	}
+	// Reject inverted min_size > max_size range with HTTP 400.
+	rrBadSize := httptest.NewRecorder()
+	h.ServeHTTP(rrBadSize, httptest.NewRequest(http.MethodGet, "/api/v1/image/random?min_size=5mb&max_size=1mb&delivery=json", nil))
+	if rrBadSize.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 when min_size > max_size, got %d", rrBadSize.Code)
 	}
 	if p := findParam("tidbit", "tidbit_items", "category"); p == nil || p.Type != "select" || !hasOpt(p, "科學", 1) || !hasOpt(p, "編程", 1) {
 		t.Fatalf("expected tidbit_items category select with loaded categories, got %+v", p)
