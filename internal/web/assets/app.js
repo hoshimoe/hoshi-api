@@ -1,6 +1,6 @@
 /* ==========================================================================
-   hoshi-api — Celestial Atelier Data-Driven Runtime
-   Live specimen gallery, constellation spline chart, and schema-driven Studio
+   hoshi-api — Luminous Celestial Observatory Runtime
+   Per-module gemstone accents, bespoke icons, backlit specimen, spline chart
    ========================================================================== */
 (function () {
   "use strict";
@@ -9,6 +9,51 @@
   const THEME_KEY = "hoshi-api-theme";
   const LANG_KEY = "hoshi-api-lang";
   const DICT = window.HOSHI_I18N || {};
+
+  // Curated gemstone accents & crisp inline SVG icons per module
+  const GEM_CYCLE = ["indigo", "coral", "gold", "teal"];
+  const MODULE_THEME = {
+    image:     { gem: "indigo", colorVar: "var(--indigo)", softVar: "var(--indigo-soft)" },
+    music:     { gem: "coral",  colorVar: "var(--coral)",  softVar: "var(--coral-soft)" },
+    tidbit:    { gem: "gold",   colorVar: "var(--gold)",   softVar: "var(--gold-soft)" },
+    translate: { gem: "teal",   colorVar: "var(--teal)",   softVar: "var(--teal-soft)" },
+  };
+
+  function moduleTheme(id, idx) {
+    if (MODULE_THEME[id]) return MODULE_THEME[id];
+    const g = GEM_CYCLE[(idx || 0) % GEM_CYCLE.length];
+    return { gem: g, colorVar: `var(--${g})`, softVar: `var(--${g}-soft)` };
+  }
+
+  function moduleIconSVG(id) {
+    switch (id) {
+      case "image":
+        return `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 15.5l-4.8-4.8a1.5 1.5 0 0 0-2.1 0L6 18.8"/></svg>`;
+      case "music":
+        return `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>`;
+      case "tidbit":
+        return `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.7L19.5 10.5l-5.6 1.8L12 18l-1.9-5.7L4.5 10.5l5.6-1.8L12 3z"/><path d="M18.5 4.5v2.5M17.25 5.75h2.5"/></svg>`;
+      case "translate":
+        return `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h9M8.5 4v2M5.5 6c.6 3.2 2.4 5.8 5.2 7.5M11 6c-.7 3.1-2.5 5.7-5.5 7.5"/><path d="M13 19l3.5-9 3.5 9M14.2 16h4.6"/></svg>`;
+      default:
+        return `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 3 20 7.5 20 16.5 12 21 4 16.5 4 7.5 12 3"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>`;
+    }
+  }
+
+  function moduleWatermarkSVG(id) {
+    switch (id) {
+      case "image":
+        return `<svg class="folio-watermark" viewBox="0 0 120 120" fill="none" aria-hidden="true"><rect x="14" y="20" width="92" height="76" rx="10" stroke="currentColor" stroke-width="1.2"/><circle cx="42" cy="46" r="9" stroke="currentColor" stroke-width="1.2"/><path d="M22 86l26-26 18 16 14-14 22 24" stroke="currentColor" stroke-width="1.2"/></svg>`;
+      case "music":
+        return `<svg class="folio-watermark" viewBox="0 0 120 120" fill="none" aria-hidden="true"><circle cx="60" cy="60" r="46" stroke="currentColor" stroke-width="1.1"/><circle cx="60" cy="60" r="32" stroke="currentColor" stroke-width="1" stroke-dasharray="4 5"/><circle cx="60" cy="60" r="14" stroke="currentColor" stroke-width="1.2"/><circle cx="60" cy="60" r="3" fill="currentColor"/></svg>`;
+      case "tidbit":
+        return `<svg class="folio-watermark" viewBox="0 0 120 120" fill="none" aria-hidden="true"><path d="M60 12L67 53L108 60L67 67L60 108L53 67L12 60L53 53Z" stroke="currentColor" stroke-width="1.2"/><circle cx="60" cy="60" r="34" stroke="currentColor" stroke-width="0.9" stroke-dasharray="3 6"/></svg>`;
+      case "translate":
+        return `<svg class="folio-watermark" viewBox="0 0 120 120" fill="none" aria-hidden="true"><circle cx="60" cy="60" r="44" stroke="currentColor" stroke-width="1.1"/><ellipse cx="60" cy="60" rx="22" ry="44" stroke="currentColor" stroke-width="1"/><line x1="16" y1="60" x2="104" y2="60" stroke="currentColor" stroke-width="1"/><path d="M24 38c14 6 58 6 72 0M24 82c14-6 58-6 72 0" stroke="currentColor" stroke-width="0.9"/></svg>`;
+      default:
+        return `<svg class="folio-watermark" viewBox="0 0 120 120" fill="none" aria-hidden="true"><polygon points="60 14 102 38 102 82 60 106 18 82 18 38" stroke="currentColor" stroke-width="1.1"/></svg>`;
+    }
+  }
 
   const state = {
     lang: detectInitialLang(),
@@ -24,6 +69,7 @@
     outputTab: "preview",
     lastResult: null,
     specimenImageURL: "",
+    specimenTidbitCat: "",
   };
 
   /* ── Helpers ──────────────────────────────────────────────────────── */
@@ -151,6 +197,12 @@
     document.querySelectorAll("[data-i18n]").forEach(el => {
       el.textContent = t(el.dataset.i18n);
     });
+    const metaEl = document.getElementById("specimenTidbitMeta");
+    if (metaEl) {
+      metaEl.textContent = state.specimenTidbitCat
+        ? `${t("specimen.tidbit")} · ${state.specimenTidbitCat}`
+        : t("specimen.tidbit");
+    }
     const sel = document.getElementById("langSelect");
     if (sel) sel.value = state.lang;
     renderAll();
@@ -236,7 +288,6 @@
     const metaEl = document.getElementById("specimenMeta");
 
     try {
-      // Prefer a local source if available so local-res deployments shine immediately.
       let query = "?category=desktop&delivery=json";
       const imgHealth = state.health && state.health.modules && state.health.modules.image;
       const srcs = imgHealth && imgHealth.details && imgHealth.details.sources;
@@ -250,9 +301,9 @@
       if (!it) return;
 
       const src = safeURL(it.url);
-      if (tagEl) tagEl.textContent = `${it.local_hit ? t("studio.localHit") : t("studio.remoteHit")} · ${it.source}`;
+      if (tagEl) tagEl.textContent = `${it.category} · ${it.source}`;
       if (nameEl) nameEl.textContent = it.name || it.id;
-      if (metaEl) metaEl.textContent = `${it.category} · ${fmtBytes(it.size_bytes)}`;
+      if (metaEl) metaEl.textContent = fmtBytes(it.size_bytes);
 
       if (src && imgEl) {
         state.specimenImageURL = src;
@@ -289,6 +340,7 @@
       const data = await apiGet(`/tidbit/random?lang=${encodeURIComponent(state.lang)}`);
       const it = data && data.item;
       if (!it) return;
+      state.specimenTidbitCat = it.category || "";
       if (textEl) textEl.textContent = it.content;
       if (metaEl) metaEl.textContent = `${t("specimen.tidbit")} · ${it.category}`;
       if (srcEl) srcEl.textContent = it.source ? `— ${it.source}` : "";
@@ -302,7 +354,6 @@
 
     await Promise.allSettled([fetchMeta(), fetchHealth(), fetchStats(), fetchRecent()]);
     renderAll();
-    // Populate living overview specimen showcase non-blockingly.
     loadSpecimenImage();
     loadSpecimenTidbit();
   }
@@ -321,9 +372,8 @@
 
   function statusBadgeHTML(status) {
     const st = status || "down";
-    const cls = st === "ok" || st === "healthy" ? "badge-ok"
+    const cls = st === "ok" ? "badge-ok"
       : st === "degraded" ? "badge-degraded"
-      : st === "local" ? "badge-neutral"
       : "badge-down";
     return `<span class="badge ${cls}"><span class="dot dot-${esc(st)}"></span>${esc(t("state." + st))}</span>`;
   }
@@ -344,24 +394,25 @@
       heroSt.innerHTML = `<span class="dot dot-${esc(overall)}"></span><span>${esc(t("state." + overall))}</span>`;
     }
 
-    const cl = h.cluster || { mode: "standalone", nodes_online: 1, nodes_total: 1, sync_status: "local" };
-    const heroCluster = document.getElementById("heroCluster");
-    if (heroCluster) heroCluster.textContent = `${cl.nodes_online}/${cl.nodes_total} · ${cl.mode}`;
-
+    const cl = h.cluster || { nodes_online: 1, nodes_total: 1 };
     const heroUpd = document.getElementById("heroUpdatedAt");
     if (heroUpd) heroUpd.textContent = fmtTime(h.timestamp);
 
     const mods = (state.meta && state.meta.modules) || [];
     const modHealth = h.modules || {};
     const modEntries = Object.entries(modHealth);
+    const healthyCount = modEntries.filter(([, rep]) => rep && rep.status === "ok").length;
+
+    const heroServices = document.getElementById("heroServices");
+    if (heroServices) heroServices.textContent = `${healthyCount} / ${modEntries.length}`;
 
     const banner = document.getElementById("statusBanner");
     if (banner) {
       banner.innerHTML = `
         <div><dt>${esc(t("status.overall"))}</dt><dd>${statusBadgeHTML(overall)}</dd></div>
-        <div><dt>${esc(t("status.mode"))}</dt><dd class="mono">${esc(cl.mode)}</dd></div>
         <div><dt>${esc(t("status.nodes"))}</dt><dd class="mono">${esc(cl.nodes_online)} / ${esc(cl.nodes_total)}</dd></div>
-        <div><dt>${esc(t("status.sync"))}</dt><dd>${statusBadgeHTML(cl.sync_status || "local")}</dd></div>
+        <div><dt>${esc(t("status.healthy"))}</dt><dd class="mono">${esc(healthyCount)} / ${esc(modEntries.length)}</dd></div>
+        <div><dt>${esc(t("status.updated"))}</dt><dd class="mono">${esc(fmtTime(h.timestamp))}</dd></div>
       `;
     }
 
@@ -370,54 +421,64 @@
       if (!modEntries.length) {
         listEl.innerHTML = `<p class="muted">${esc(t("common.noData"))}</p>`;
       } else {
-        listEl.innerHTML = modEntries.map(([id, rep]) => {
+        listEl.innerHTML = modEntries.map(([id, rep], idx) => {
           const desc = mods.find(m => m.id === id);
           const title = desc ? loc(desc.title, id) : id;
+          const mt = moduleTheme(id, idx);
           const details = rep.details || {};
-          const parts = [];
-          if (details.catalog_items != null) parts.push(`${fmtNum(details.catalog_items)} items`);
-          if (details.total_items != null) parts.push(`${fmtNum(details.total_items)} items`);
-          if (details.outbound) {
-            const ob = details.outbound;
-            parts.push(`proxies ${ob.healthy_proxies}/${ob.configured_proxies}`);
-            if (ob.fallback_direct) parts.push("direct fallback");
-          }
-          if (details.cache_entries != null) parts.push(`cache ${fmtNum(details.cache_entries)}`);
+          let subText = "";
+          if (details.catalog_items != null) subText = `${fmtNum(details.catalog_items)} ${t("status.unitItems")}`;
+          else if (details.total_items != null) subText = `${fmtNum(details.total_items)} ${t("status.unitItems")}`;
+          else if (details.max_chars != null) subText = t("status.unitMaxChars").replace("{n}", fmtNum(details.max_chars));
+          const epCount = desc && Array.isArray(desc.endpoints) ? desc.endpoints.length : 0;
           return `
-            <div class="health-item">
-              <div>
-                <div class="health-item-name">${esc(title)} <span class="mono muted" style="font-size:11.5px;font-weight:400">${esc(id)}</span></div>
-                <div class="health-item-sub mono">${esc(parts.join(" · ") || rep.summary || "")}</div>
+            <article class="health-card" data-gem="${esc(mt.gem)}">
+              ${moduleWatermarkSVG(id)}
+              <div class="health-card-top">
+                <div class="health-card-id">
+                  <span class="mod-medallion" style="color:${mt.colorVar};background:${mt.softVar}">${moduleIconSVG(id)}</span>
+                  <div class="health-card-name">${esc(title)}</div>
+                </div>
+                <div>${statusBadgeHTML(rep.status)}</div>
               </div>
-              <div>${statusBadgeHTML(rep.status)}</div>
-            </div>
+              <div class="health-card-metric">
+                <span class="health-metric-val mono">${esc(subText || "—")}</span>
+                ${epCount ? `<span class="badge badge-${esc(mt.gem)}">${epCount} ${esc(t("status.unitEndpoints"))}</span>` : ""}
+              </div>
+            </article>
           `;
         }).join("");
       }
     }
 
-    const srcBody = document.getElementById("statusSourcesBody");
-    if (srcBody) {
-      const rows = [];
+    const srcGrid = document.getElementById("statusSourcesGrid");
+    if (srcGrid) {
+      const cards = [];
+      let modIdx = 0;
       for (const [id, rep] of modEntries) {
+        const desc = mods.find(m => m.id === id);
+        const modLabel = desc ? loc(desc.title, id) : id;
+        const mt = moduleTheme(id, modIdx++);
         const srcs = rep && rep.details && Array.isArray(rep.details.sources) ? rep.details.sources : [];
         for (const s of srcs) {
-          const modeCls = s.type === "local" ? "badge-gold" : s.type === "hybrid" ? "badge-indigo" : "badge-neutral";
-          rows.push(`
-            <tr>
-              <td class="mono">${esc(id)}</td>
-              <td class="mono" style="color:var(--ink);font-weight:500">${esc(s.name)}</td>
-              <td><span class="badge ${modeCls}">${esc(s.type)}</span></td>
-              <td class="mono">${fmtNum(s.local_count)} / ${fmtNum(s.item_count)}</td>
-              <td class="mono">${esc(s.weight)}</td>
-              <td>${statusBadgeHTML(s.healthy ? "ok" : "degraded")}</td>
-            </tr>
+          cards.push(`
+            <article class="source-tile" data-gem="${esc(mt.gem)}">
+              <div class="source-tile-head">
+                <span class="badge badge-${esc(mt.gem)}">${esc(modLabel)}</span>
+                ${statusBadgeHTML(s.healthy ? "ok" : "degraded")}
+              </div>
+              <div class="source-tile-name mono">${esc(s.name)}</div>
+              <div class="source-tile-count mono">
+                <span>${fmtNum(s.item_count)}</span>
+                <span class="source-tile-unit">${esc(t("status.unitItems"))}</span>
+              </div>
+            </article>
           `);
         }
       }
-      srcBody.innerHTML = rows.length
-        ? rows.join("")
-        : `<tr><td colspan="6" class="muted" style="text-align:center;padding:24px">${esc(t("common.noData"))}</td></tr>`;
+      srcGrid.innerHTML = cards.length
+        ? cards.join("")
+        : `<p class="muted">${esc(t("common.noData"))}</p>`;
     }
   }
 
@@ -435,7 +496,6 @@
     renderCatalog();
   }
 
-  // Smooth SVG spline area + star-node points (looks graceful at any volume)
   function renderConstellationTrend(days) {
     const wrap = document.getElementById("trendChart");
     const peakEl = document.getElementById("trendPeak");
@@ -449,8 +509,8 @@
     const maxVal = Math.max(1, ...days.map(d => d.total || 0));
     if (peakEl) peakEl.textContent = `${t("trend.peak")} ${fmtNum(maxVal)}`;
 
-    const w = 640, h = 140;
-    const padL = 10, padR = 10, padT = 18, padB = 26;
+    const w = 640, h = 150;
+    const padL = 12, padR = 12, padT = 18, padB = 26;
     const innerW = w - padL - padR;
     const innerH = h - padT - padB;
     const stepX = days.length > 1 ? innerW / (days.length - 1) : innerW;
@@ -462,7 +522,6 @@
       total: d.total || 0,
     }));
 
-    // Build smooth cubic bezier curve path
     let linePath = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
     for (let i = 0; i < pts.length - 1; i++) {
       const p0 = pts[i], p1 = pts[i + 1];
@@ -470,15 +529,16 @@
       linePath += ` C ${cx} ${p0.y.toFixed(1)}, ${cx} ${p1.y.toFixed(1)}, ${p1.x.toFixed(1)} ${p1.y.toFixed(1)}`;
     }
     const baseY = (padT + innerH).toFixed(1);
+    const midY = (padT + innerH * 0.5).toFixed(1);
     const areaPath = `${linePath} L ${pts[pts.length - 1].x.toFixed(1)} ${baseY} L ${pts[0].x.toFixed(1)} ${baseY} Z`;
 
     const nodes = pts.map((p, i) => {
       const showLabel = i === 0 || i === pts.length - 1 || i % 3 === 0;
-      const r = p.total > 0 ? 3.4 : 2;
       return `
         <g data-pt-idx="${i}" style="cursor:pointer">
           <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="12" fill="transparent"/>
-          <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${r}" fill="${p.total > 0 ? "var(--gold)" : "var(--line-strong)"}">
+          ${p.total > 0 ? `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="7.5" fill="var(--gold)" opacity="0.22"/>` : ""}
+          <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${p.total > 0 ? 3.5 : 2.1}" fill="${p.total > 0 ? "var(--gold-bright)" : "var(--line-strong)"}">
             <title>${esc(p.day)}: ${fmtNum(p.total)}</title>
           </circle>
           ${showLabel ? `<text class="chart-axis-text" x="${p.x.toFixed(1)}" y="${h - 4}" text-anchor="middle">${esc((p.day || "").slice(5))}</text>` : ""}
@@ -489,14 +549,21 @@
     wrap.innerHTML = `
       <svg class="chart-svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="14 day call trajectory">
         <defs>
+          <linearGradient id="hoshiSplineStroke" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="var(--indigo)"/>
+            <stop offset="55%" stop-color="var(--teal)"/>
+            <stop offset="100%" stop-color="var(--gold-bright)"/>
+          </linearGradient>
           <linearGradient id="hoshiTrendWash" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="var(--gold)" stop-opacity="0.24"/>
-            <stop offset="100%" stop-color="var(--gold)" stop-opacity="0.0"/>
+            <stop offset="0%" stop-color="var(--gold)" stop-opacity="0.32"/>
+            <stop offset="65%" stop-color="var(--indigo)" stop-opacity="0.10"/>
+            <stop offset="100%" stop-color="var(--indigo)" stop-opacity="0.0"/>
           </linearGradient>
         </defs>
-        <line x1="${padL}" y1="${baseY}" x2="${w - padR}" y2="${baseY}" stroke="var(--line)" stroke-width="1"/>
+        <line x1="${padL}" y1="${midY}" x2="${w - padR}" y2="${midY}" stroke="var(--line)" stroke-dasharray="3 5" stroke-width="1"/>
+        <line x1="${padL}" y1="${baseY}" x2="${w - padR}" y2="${baseY}" stroke="var(--line-strong)" stroke-width="1"/>
         <path d="${areaPath}" fill="url(#hoshiTrendWash)"/>
-        <path d="${linePath}" fill="none" stroke="var(--gold)" stroke-width="1.75" stroke-linecap="round"/>
+        <path d="${linePath}" fill="none" stroke="url(#hoshiSplineStroke)" stroke-width="2.2" stroke-linecap="round"/>
         ${nodes}
       </svg>
     `;
@@ -504,7 +571,7 @@
     wrap.querySelectorAll("[data-pt-idx]").forEach(g => {
       g.addEventListener("mouseenter", () => {
         const pt = pts[Number(g.dataset.ptIdx)];
-        if (pt && readout) readout.textContent = `${pt.day} — ${fmtNum(pt.total)} calls`;
+        if (pt && readout) readout.textContent = `${pt.day} — ${fmtNum(pt.total)} ${t("trend.unitCalls")}`;
       });
       g.addEventListener("mouseleave", () => {
         if (readout) readout.textContent = t("trend.sub");
@@ -516,10 +583,11 @@
     const el = document.getElementById("moduleShareList");
     if (!el) return;
     const mods = (state.meta && state.meta.modules) || [];
-    const entries = mods.map(m => ({
+    const entries = mods.map((m, idx) => ({
       id: m.id,
       title: loc(m.title, m.id),
       count: Number(globalMap[m.id] || 0),
+      theme: moduleTheme(m.id, idx),
     })).sort((a, b) => b.count - a.count);
 
     if (!entries.length) {
@@ -532,10 +600,15 @@
       return `
         <div>
           <div class="share-head">
-            <span>${esc(e.title)}</span>
+            <span class="share-label">
+              <span class="share-swatch" style="background:${e.theme.colorVar}"></span>
+              <span>${esc(e.title)}</span>
+            </span>
             <span class="mono muted">${fmtNum(e.count)} · ${pct}%</span>
           </div>
-          <div class="share-track"><div class="share-fill" style="width:${pct}%"></div></div>
+          <div class="share-track">
+            <div class="share-fill" style="width:${pct}%;background:${e.theme.colorVar}"></div>
+          </div>
         </div>
       `;
     }).join("");
@@ -556,12 +629,19 @@
       const num = String(idx + 1).padStart(2, "0");
       const calls = globalStats[m.id] || 0;
       const eps = (m.endpoints || []).slice(0, 3);
+      const mt = moduleTheme(m.id, idx);
       return `
-        <article class="mod-folio">
+        <article class="mod-folio" data-gem="${esc(mt.gem)}">
+          ${moduleWatermarkSVG(m.id)}
           <div>
-            <div class="folio-meta mono">
-              <span><span class="folio-index">${num}</span> · ${esc(m.category)}</span>
-              <span>v${esc(m.version)}</span>
+            <div class="folio-head">
+              <div class="folio-head-left">
+                <span class="mod-medallion">${moduleIconSVG(m.id)}</span>
+                <div>
+                  <span class="folio-kicker mono"><span class="folio-index">${num}</span> · ${esc(m.category)}</span>
+                </div>
+              </div>
+              <span class="badge badge-${esc(mt.gem)}">v${esc(m.version)}</span>
             </div>
             <h3 class="folio-title">${esc(loc(m.title, m.id))}</h3>
             <p class="folio-summary">${esc(loc(m.summary, ""))}</p>
@@ -574,7 +654,7 @@
             </div>
           </div>
           <div class="folio-foot">
-            <span class="mono muted">${esc(t("catalog.calls"))} · ${fmtNum(calls)}</span>
+            <span class="mono muted">${esc(t("catalog.calls"))} · <strong style="color:var(--ink)">${fmtNum(calls)}</strong></span>
             <button type="button" class="folio-cta" data-jump-mod="${esc(m.id)}" data-jump-ep="${esc(eps[0] ? eps[0].id : "")}">
               <span>${esc(t("catalog.try"))}</span>
               <span aria-hidden="true">→</span>
@@ -623,17 +703,23 @@
     const el = document.getElementById("studioSidebar");
     if (!el) return;
     const mods = (state.meta && state.meta.modules) || [];
-    el.innerHTML = mods.map(m => `
-      <div class="rail-group">
-        <div class="rail-mod-title">${esc(loc(m.title, m.id))}</div>
-        ${(m.endpoints || []).map(ep => `
-          <button type="button" class="ep-nav-btn ${state.selectedEpId === ep.id ? "active" : ""}" data-mod="${esc(m.id)}" data-ep="${esc(ep.id)}">
-            <span class="ep-method-mini">${esc(ep.method)}</span>
-            <span>${esc(loc(ep.title, ep.id))}</span>
-          </button>
-        `).join("")}
-      </div>
-    `).join("");
+    el.innerHTML = mods.map((m, idx) => {
+      const mt = moduleTheme(m.id, idx);
+      return `
+        <div class="rail-group">
+          <div class="rail-mod-title">
+            <span class="share-swatch" style="background:${mt.colorVar}"></span>
+            <span>${esc(loc(m.title, m.id))}</span>
+          </div>
+          ${(m.endpoints || []).map(ep => `
+            <button type="button" class="ep-nav-btn ${state.selectedEpId === ep.id ? "active" : ""}" data-mod="${esc(m.id)}" data-ep="${esc(ep.id)}">
+              <span class="ep-method-mini ${ep.method === "POST" ? "method-post" : "method-get"}">${esc(ep.method)}</span>
+              <span>${esc(loc(ep.title, ep.id))}</span>
+            </button>
+          `).join("")}
+        </div>
+      `;
+    }).join("");
 
     el.querySelectorAll(".ep-nav-btn").forEach(btn => {
       btn.addEventListener("click", () => selectEndpoint(btn.dataset.mod, btn.dataset.ep));
@@ -664,7 +750,10 @@
     if (!spec) return;
     const mEl = document.getElementById("studioMethod");
     const pEl = document.getElementById("studioPath");
-    if (mEl) mEl.textContent = spec.method;
+    if (mEl) {
+      mEl.textContent = spec.method;
+      mEl.classList.toggle("is-post", spec.method === "POST");
+    }
     if (pEl) pEl.textContent = spec.relURL;
   }
 
@@ -726,8 +815,8 @@
     const outData = state.lastResult && state.lastResult.ok && state.lastResult.json ? state.lastResult.json : null;
     const translatedText = outData && outData.translated_text ? outData.translated_text : "";
     const detected = outData && outData.detected_source ? outData.detected_source : "";
-    const cachedBadge = outData
-      ? `<span class="badge ${outData.cached ? "badge-ok" : "badge-gold"}">${esc(outData.cached ? t("studio.trCached") : t("studio.trLive"))}</span>`
+    const statusBadge = outData
+      ? `<span class="badge badge-teal">${esc(t("studio.trDone"))}</span>`
       : "";
 
     container.innerHTML = `
@@ -744,10 +833,10 @@
             <span class="mono">Ctrl+Enter</span>
           </div>
         </div>
-        <div class="tr-pane">
+        <div class="tr-pane tr-pane-output">
           <div class="tr-result-body" id="trOutput">${translatedText ? esc(translatedText) : `<span class="muted" style="font-family:var(--font-sans);font-size:13.5px">${esc(t("studio.trOutputPlaceholder"))}</span>`}</div>
           <div class="tr-foot">
-            <span>${detected ? `${esc(t("studio.trDetected"))}: <strong class="mono">${esc(detected)}</strong> ` : ""}${cachedBadge}</span>
+            <span>${detected ? `${esc(t("studio.trDetected"))}: <strong class="mono">${esc(detected)}</strong> ` : ""}${statusBadge}</span>
             ${translatedText ? `<button type="button" class="ep-chip" id="trCopyOut">${esc(t("common.copy"))}</button>` : ""}
           </div>
         </div>
@@ -886,7 +975,7 @@
           <div class="preview-meta-row">
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
               <span class="badge badge-neutral">${esc(it.category)}</span>
-              <span class="badge ${it.local_hit ? "badge-gold" : "badge-indigo"}">${esc(it.local_hit ? t("studio.localHit") : t("studio.remoteHit"))} · ${esc(it.source)}</span>
+              ${it.source ? `<span class="badge badge-indigo">${esc(it.source)}</span>` : ""}
               <span class="mono muted">${fmtBytes(it.size_bytes)}</span>
             </div>
             ${imgSrc ? `<a href="${esc(imgSrc)}" target="_blank" rel="noopener" class="folio-cta">${esc(t("studio.openOriginal"))} →</a>` : ""}
@@ -908,7 +997,7 @@
               <div class="muted" style="font-size:13px">${esc(it.artist)}${it.album ? " · " + esc(it.album) : ""}</div>
             </div>
             <div style="display:flex;gap:8px;align-items:center">
-              <span class="badge ${it.local_hit ? "badge-gold" : "badge-indigo"}">${esc(it.local_hit ? t("studio.localHit") : t("studio.remoteHit"))} · ${esc(it.source)}</span>
+              ${it.source ? `<span class="badge badge-coral">${esc(it.source)}</span>` : ""}
               ${it.duration_sec ? `<span class="mono muted">${fmtDuration(it.duration_sec)}</span>` : ""}
               <span class="mono muted">${fmtBytes(it.size_bytes)}</span>
             </div>
@@ -951,11 +1040,11 @@
     const bar = document.getElementById("activityFilters");
     if (!bar) return;
     const mods = (state.meta && state.meta.modules) || [];
-    const items = [{ id: "all", label: t("activity.all") }].concat(
-      mods.map(m => ({ id: m.id, label: loc(m.title, m.id) }))
+    const items = [{ id: "all", label: t("activity.all"), colorVar: null }].concat(
+      mods.map((m, idx) => ({ id: m.id, label: loc(m.title, m.id), colorVar: moduleTheme(m.id, idx).colorVar }))
     );
     bar.innerHTML = items.map(c =>
-      `<button type="button" class="filter-tab ${state.activityFilter === c.id ? "active" : ""}" data-act-filter="${esc(c.id)}">${esc(c.label)}</button>`
+      `<button type="button" class="filter-tab ${state.activityFilter === c.id ? "active" : ""}" data-act-filter="${esc(c.id)}">${c.colorVar ? `<span class="share-swatch" style="background:${c.colorVar}"></span>` : ""}<span>${esc(c.label)}</span></button>`
     ).join("");
     bar.querySelectorAll("[data-act-filter]").forEach(btn => {
       btn.addEventListener("click", () => {
@@ -967,25 +1056,37 @@
   }
 
   function renderActivity() {
-    const body = document.getElementById("activityTableBody");
-    if (!body) return;
+    const stream = document.getElementById("activityStream");
+    if (!stream) return;
     if (!state.recent.length) {
-      body.innerHTML = `<tr><td colspan="5" class="muted" style="text-align:center;padding:28px">${esc(t("common.noData"))}</td></tr>`;
+      stream.innerHTML = `<div class="sheet"><div class="empty-state">${esc(t("common.noData"))}</div></div>`;
       return;
     }
-    body.innerHTML = state.recent.map(item => {
+    const mods = (state.meta && state.meta.modules) || [];
+    stream.innerHTML = state.recent.map((item, idx) => {
+      const mt = moduleTheme(item.module, idx);
+      const desc = mods.find(m => m.id === item.module);
+      const modTitle = desc ? loc(desc.title, item.module) : item.module;
       const link = safeURL(item.ref_url);
       const labelHTML = link
-        ? `<a href="${esc(link)}" target="_blank" rel="noopener" style="color:var(--ink);text-decoration:underline;text-decoration-color:var(--line-strong)">${esc(item.label || item.ref_url)}</a>`
-        : `<span style="color:var(--ink)">${esc(item.label || "—")}</span>`;
+        ? `<a href="${esc(link)}" target="_blank" rel="noopener">${esc(item.label || item.ref_url)}</a>`
+        : `<span>${esc(item.label || "—")}</span>`;
+      const sizeStr = fmtBytes(item.size_bytes);
       return `
-        <tr>
-          <td class="mono" style="white-space:nowrap">${esc(fmtDateTime(item.created_at))}</td>
-          <td><span class="badge badge-neutral">${esc(item.module)}</span></td>
-          <td>${esc(item.category || "—")}</td>
-          <td>${labelHTML}</td>
-          <td class="mono" style="white-space:nowrap">${fmtBytes(item.size_bytes)}</td>
-        </tr>
+        <article class="activity-card" data-gem="${esc(mt.gem)}">
+          <span class="mod-medallion mod-medallion-sm" style="color:${mt.colorVar};background:${mt.softVar}">${moduleIconSVG(item.module)}</span>
+          <div class="activity-body">
+            <div class="activity-tags">
+              <span class="badge badge-${esc(mt.gem)}">${esc(modTitle)}</span>
+              ${item.category ? `<span class="badge badge-neutral">${esc(item.category)}</span>` : ""}
+            </div>
+            <div class="activity-label">${labelHTML}</div>
+          </div>
+          <div class="activity-meta mono">
+            <span>${esc(fmtDateTime(item.created_at))}</span>
+            ${sizeStr !== "—" ? `<span class="activity-size">${esc(sizeStr)}</span>` : ""}
+          </div>
+        </article>
       `;
     }).join("");
   }

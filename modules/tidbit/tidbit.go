@@ -64,10 +64,10 @@ func (m *Module) Describe() module.Descriptor {
 			"ja":    "豆知識・トリビア",
 		},
 		Summary: module.LocalizedText{
-			"zh-TW": "涵蓋科學、生活、金融、編程與心理學的四語冷知識庫，支援隨機抽取、關鍵字檢索與游標分頁。",
-			"zh-CN": "涵盖科学、生活、金融、编程与心理学的四语冷知识库，支持随机抽取、关键词检索与游标分页。",
+			"zh-TW": "涵蓋科學、生活、金融、編程與心理學的四語冷知識庫，支援隨機抽取與關鍵字搜尋。",
+			"zh-CN": "涵盖科学、生活、金融、编程与心理学的四语冷知识库，支持随机抽取与关键词搜索。",
 			"en":    "Multilingual curated facts across science, tech, psychology, and finance with random picks and search.",
-			"ja":    "科学・プログラミング・心理学・金融などを網羅した4言語トリビア API。",
+			"ja":    "科学・プログラミング・心理学・金融などを網羅した4言語トリビアライブラリ。",
 		},
 		Endpoints: []module.EndpointSpec{
 			{
@@ -127,13 +127,13 @@ func (m *Module) Describe() module.Descriptor {
 				Path:    "/tidbit/items",
 				Preview: "json",
 				Title: module.LocalizedText{
-					"zh-TW": "檢索與列舉（游標分頁）", "zh-CN": "检索与列举（游标分页）", "en": "Search & List Tidbits", "ja": "豆知識を検索・一覧",
+					"zh-TW": "搜尋與瀏覽", "zh-CN": "搜索与浏览", "en": "Search & Browse", "ja": "検索・一覧",
 				},
 				Description: module.LocalizedText{
-					"zh-TW": "支援語言、分類、關鍵字篩選與不透明游標分頁。",
-					"zh-CN": "支持语言、分类、关键词筛选与不透明游标分页。",
-					"en":    "Filter and paginate tidbits by language, category, or search keyword.",
-					"ja":    "言語・カテゴリ・キーワードで検索し、カーソルページネーションで取得します。",
+					"zh-TW": "依語言、分類或關鍵字搜尋並分頁瀏覽收錄內容。",
+					"zh-CN": "按语言、分类或关键词搜索并分页浏览收录内容。",
+					"en":    "Filter and browse tidbits by language, category, or search keyword.",
+					"ja":    "言語・カテゴリ・キーワードで豆知識を検索・閲覧します。",
 				},
 				Params: []module.ParamSpec{
 					{Name: "lang", In: "query", Type: "string", Placeholder: "zh-TW", Label: module.LocalizedText{"zh-TW": "語言", "zh-CN": "语言", "en": "Language", "ja": "言語"}},

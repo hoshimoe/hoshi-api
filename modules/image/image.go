@@ -51,10 +51,10 @@ func (m *Module) Describe() module.Descriptor {
 			"ja":    "ランダム画像",
 		},
 		Summary: module.LocalizedText{
-			"zh-TW": "精選插畫隨機分發，支援裝置自適應分類、多來源權重與本地資源零網路直出。",
-			"zh-CN": "精选插画随机分发，支持设备自适应分类、多来源权重与本地资源零网络直出。",
-			"en":    "Curated random artwork with device-aware categories, weighted sources, and zero-network local disk delivery.",
-			"ja":    "デバイス自動判別・重み付きソース・ローカル直接配信に対応したランダム画像 API。",
+			"zh-TW": "精選高畫質插畫隨機取得，支援依裝置自動分辨桌面與行動端、分類與體積篩選。",
+			"zh-CN": "精选高画质插画随机获取，支持按设备自动区分桌面与移动端、分类与体积筛选。",
+			"en":    "Curated random artwork with automatic desktop/mobile detection and category or size filters.",
+			"ja":    "デバイス自動判別やカテゴリ・サイズ指定に対応した、厳選ランダム画像サービス。",
 		},
 		Endpoints: []module.EndpointSpec{
 			{
@@ -69,10 +69,10 @@ func (m *Module) Describe() module.Descriptor {
 					"ja":    "ランダム画像を取得",
 				},
 				Description: module.LocalizedText{
-					"zh-TW": "依分類、來源與體積篩選隨機圖片，可選擇 302 跳轉、伺服器串流或 JSON 中繼資料。",
-					"zh-CN": "按分类、来源与体积筛选随机图片，可选择 302 跳转、服务器流式输出或 JSON 元数据。",
-					"en":    "Pick a random image filtered by category, source, and file size with redirect, stream, or JSON delivery.",
-					"ja":    "カテゴリ・ソース・サイズで絞り込み、リダイレクト／ストリーム／JSON 形式で返却します。",
+					"zh-TW": "依分類、來源與體積篩選隨機圖片，支援重新導向、直接串流或 JSON 資訊。",
+					"zh-CN": "按分类、来源与体积筛选随机图片，支持重定向、直接流式或 JSON 信息。",
+					"en":    "Pick a random image filtered by category, source, and file size as redirect, stream, or JSON.",
+					"ja":    "カテゴリ・ソース・サイズで絞り込み、リダイレクト／ストリーム／JSON で返却します。",
 				},
 				Params: []module.ParamSpec{
 					{
@@ -84,7 +84,7 @@ func (m *Module) Describe() module.Descriptor {
 							"zh-TW": "分類", "zh-CN": "分类", "en": "Category", "ja": "カテゴリ",
 						},
 						Options: []module.ParamOption{
-							{Value: "auto", Label: module.LocalizedText{"zh-TW": "自動（依裝置）", "zh-CN": "自动（按设备）", "en": "Auto (Device UA)", "ja": "自動（端末判別）"}},
+							{Value: "auto", Label: module.LocalizedText{"zh-TW": "自動（依裝置）", "zh-CN": "自动（按设备）", "en": "Auto (By Device)", "ja": "自動（端末判別）"}},
 							{Value: "desktop", Label: module.LocalizedText{"zh-TW": "桌面壁紙", "zh-CN": "桌面壁纸", "en": "Desktop", "ja": "デスクトップ"}},
 							{Value: "mobile", Label: module.LocalizedText{"zh-TW": "行動裝置", "zh-CN": "移动设备", "en": "Mobile", "ja": "モバイル"}},
 							{Value: "sticker", Label: module.LocalizedText{"zh-TW": "貼紙 / 頭像", "zh-CN": "贴纸 / 头像", "en": "Sticker", "ja": "ステッカー"}},
@@ -100,7 +100,7 @@ func (m *Module) Describe() module.Descriptor {
 							"zh-TW": "輸出模式", "zh-CN": "输出模式", "en": "Delivery", "ja": "配信形式",
 						},
 						Options: []module.ParamOption{
-							{Value: "json", Label: module.LocalizedText{"zh-TW": "JSON 中繼資料", "zh-CN": "JSON 元数据", "en": "JSON Metadata", "ja": "JSON メタデータ"}},
+							{Value: "json", Label: module.LocalizedText{"zh-TW": "JSON 資訊", "zh-CN": "JSON 信息", "en": "JSON Metadata", "ja": "JSON 情報"}},
 							{Value: "redirect", Label: module.LocalizedText{"zh-TW": "302 重新導向", "zh-CN": "302 重定向", "en": "302 Redirect", "ja": "302 リダイレクト"}},
 							{Value: "stream", Label: module.LocalizedText{"zh-TW": "直接串流輸出", "zh-CN": "直接流式输出", "en": "Direct Stream", "ja": "直接ストリーム"}},
 						},
@@ -154,11 +154,11 @@ func (m *Module) Describe() module.Descriptor {
 				Path:    "/image/sources",
 				Preview: "json",
 				Title: module.LocalizedText{
-					"zh-TW": "圖像來源狀態", "zh-CN": "图像来源状态", "en": "Image Sources", "ja": "画像ソース状態",
+					"zh-TW": "圖像來源清單", "zh-CN": "图像来源清单", "en": "Image Sources", "ja": "画像ソース一覧",
 				},
 				Description: module.LocalizedText{
-					"zh-TW": "檢視各來源的本地／遠端／混合模式、權重與即時健康狀態。", "zh-CN": "查看各来源的本地／远程／混合模式、权重与实时健康状态。",
-					"en": "Inspect configured local, remote, and hybrid media sources with weights and live health.", "ja": "ローカル／リモート／ハイブリッド各ソースの重みと稼働状態を確認します。",
+					"zh-TW": "查詢目前可用的圖像來源與狀態。", "zh-CN": "查询当前可用的图像来源与状态。",
+					"en": "List available image sources and current status.", "ja": "利用可能な画像ソースと稼働状況を返します。",
 				},
 			},
 		},

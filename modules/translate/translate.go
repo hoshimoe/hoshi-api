@@ -116,16 +116,16 @@ func (m *Module) Describe() module.Descriptor {
 		Category:    "utility",
 		MountPrefix: "/translate",
 		Title: module.LocalizedText{
-			"zh-TW": "Google 翻譯反代",
-			"zh-CN": "Google 翻译反代",
-			"en":    "Google Translate Proxy",
-			"ja":    "Google 翻訳プロキシ",
+			"zh-TW": "即時翻譯",
+			"zh-CN": "实时翻译",
+			"en":    "Instant Translate",
+			"ja":    "リアルタイム翻訳",
 		},
 		Summary: module.LocalizedText{
-			"zh-TW": "免費零門檻文字翻譯中繼，支援多本機出口代理池輪換、風控熔斷回退與熱門語句結果快取。",
-			"zh-CN": "免费零门槛文本翻译中继，支持多本机出口代理池轮换、风控熔断回退与热门语句结果缓存。",
-			"en":    "Zero-barrier translation relay featuring local proxy pool rotation, throttle circuit-breaking, and LRU caching.",
-			"ja":    "ローカルプロキシプール切替・制限回避フォールバック・LRU キャッシュを備えた無料翻訳プロキシ API。",
+			"zh-TW": "免費開放的多語文字翻譯介面，支援自動偵測來源語言、單句與批次翻譯。",
+			"zh-CN": "免费开放的多语文本翻译接口，支持自动检测源语言、单句与批量翻译。",
+			"en":    "Free, zero-key multilingual text translation with automatic language detection and batch support.",
+			"ja":    "自動言語検出・単文および一括翻訳に対応した無料の多言語翻訳サービス。",
 		},
 		Endpoints: []module.EndpointSpec{
 			{
@@ -137,10 +137,10 @@ func (m *Module) Describe() module.Descriptor {
 					"zh-TW": "文字翻譯（POST）", "zh-CN": "文本翻译（POST）", "en": "Translate Text (POST)", "ja": "テキスト翻訳（POST）",
 				},
 				Description: module.LocalizedText{
-					"zh-TW": "支援單段 text 或批次 texts JSON 翻譯、自動語言偵測與快取命中標記。",
-					"zh-CN": "支持单段 text 或批量 texts JSON 翻译、自动语言检测与缓存命中标记。",
-					"en":    "Translate single text or a batch of strings with automatic source language detection.",
-					"ja":    "単一テキストまたは複数テキストの翻訳と自動言語検出を行います。",
+					"zh-TW": "翻譯單段 text 或批次 texts，支援自動偵測來源語言並回傳譯文與候選詞。",
+					"zh-CN": "翻译单段 text 或批量 texts，支持自动检测源语言并返回译文与候选词。",
+					"en":    "Translate a single text or batch of strings with automatic source detection.",
+					"ja":    "単一または複数テキストを翻訳し、自動言語検出と候補訳を返します。",
 				},
 				Params: []module.ParamSpec{
 					{
@@ -322,7 +322,7 @@ func (m *Module) Health(_ context.Context) module.HealthReport {
 	// Never expose proxy URLs, credentials, or internal addresses.
 	return module.HealthReport{
 		Status:  status,
-		Summary: "zero-barrier Google Translate relay",
+		Summary: "multilingual text translation",
 		Details: map[string]any{
 			"outbound":      sum,
 			"cache_entries": cacheEntries,

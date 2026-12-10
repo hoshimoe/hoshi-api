@@ -50,10 +50,10 @@ func (m *Module) Describe() module.Descriptor {
 			"ja":    "ランダム音楽",
 		},
 		Summary: module.LocalizedText{
-			"zh-TW": "支援無損 FLAC 與多來源分流，提供完整 Range 進度拖曳、游標分頁曲庫檢索與本地磁碟直讀。",
-			"zh-CN": "支持无损 FLAC 与多来源分流，提供完整 Range 进度拖动、游标分页曲库检索与本地磁盘直读。",
-			"en":    "Lossless FLAC & audio distribution with full Range seeking, cursor-paginated track browsing, and local disk delivery.",
-			"ja":    "FLAC 対応・Range シーク・カーソルページネーション検索・ローカル直接配信を備えた音楽 API。",
+			"zh-TW": "隨機無損音樂與線上曲庫，支援歌手與關鍵字搜尋、即時試聽與進度拖曳。",
+			"zh-CN": "随机无损音乐与在线曲库，支持歌手与关键词搜索、实时试听与进度拖动。",
+			"en":    "Curated lossless audio and searchable music catalog with instant playback and seeking.",
+			"ja":    "アーティストやキーワード検索、即時再生・シークに対応したロスレス音楽ライブラリ。",
 		},
 		Endpoints: []module.EndpointSpec{
 			{
@@ -65,10 +65,10 @@ func (m *Module) Describe() module.Descriptor {
 					"zh-TW": "取得隨機曲目", "zh-CN": "获取随机曲目", "en": "Fetch Random Track", "ja": "ランダム楽曲を取得",
 				},
 				Description: module.LocalizedText{
-					"zh-TW": "依歌手、來源與檔案大小隨機抽取曲目，支援跳轉、串流或批次 JSON。",
-					"zh-CN": "按歌手、来源与文件大小随机抽取曲目，支持跳转、流式或批量 JSON。",
-					"en":    "Pick random track(s) by artist, source, and size with redirect, Range streaming, or JSON output.",
-					"ja":    "アーティストやサイズで絞り込み、リダイレクト／Range ストリーム／JSON で返却します。",
+					"zh-TW": "依歌手、來源與檔案大小隨機抽取曲目，支援重新導向、串流試聽或 JSON 資訊。",
+					"zh-CN": "按歌手、来源与文件大小随机抽取曲目，支持重定向、流式试听或 JSON 信息。",
+					"en":    "Pick random track(s) by artist, source, and size as redirect, audio stream, or JSON.",
+					"ja":    "アーティストやサイズで絞り込み、リダイレクト／ストリーム／JSON で返却します。",
 				},
 				Params: []module.ParamSpec{
 					{
@@ -89,9 +89,9 @@ func (m *Module) Describe() module.Descriptor {
 							"zh-TW": "輸出模式", "zh-CN": "输出模式", "en": "Delivery", "ja": "配信形式",
 						},
 						Options: []module.ParamOption{
-							{Value: "json", Label: module.LocalizedText{"zh-TW": "JSON 中繼資料", "zh-CN": "JSON 元数据", "en": "JSON Metadata", "ja": "JSON メタデータ"}},
+							{Value: "json", Label: module.LocalizedText{"zh-TW": "JSON 資訊", "zh-CN": "JSON 信息", "en": "JSON Metadata", "ja": "JSON 情報"}},
 							{Value: "redirect", Label: module.LocalizedText{"zh-TW": "302 重新導向", "zh-CN": "302 重定向", "en": "302 Redirect", "ja": "302 リダイレクト"}},
-							{Value: "stream", Label: module.LocalizedText{"zh-TW": "Range 串流", "zh-CN": "Range 流式", "en": "Range Stream", "ja": "Range ストリーム"}},
+							{Value: "stream", Label: module.LocalizedText{"zh-TW": "直接串流", "zh-CN": "直接流式", "en": "Audio Stream", "ja": "ストリーム"}},
 						},
 					},
 					{
@@ -121,19 +121,19 @@ func (m *Module) Describe() module.Descriptor {
 				Path:    "/music/tracks",
 				Preview: "json",
 				Title: module.LocalizedText{
-					"zh-TW": "瀏覽曲庫（游標分頁）", "zh-CN": "浏览曲库（游标分页）", "en": "Browse Tracks (Cursor)", "ja": "楽曲一覧（カーソル）",
+					"zh-TW": "搜尋與瀏覽曲庫", "zh-CN": "搜索与浏览曲库", "en": "Browse Tracks", "ja": "楽曲を検索・一覧",
 				},
 				Description: module.LocalizedText{
-					"zh-TW": "依關鍵字與歌手篩選曲庫，採用不透明游標分頁。",
-					"zh-CN": "按关键词与歌手筛选曲库，采用不透明游标分页。",
-					"en":    "Search and paginate tracks using opaque cursor pagination.",
-					"ja":    "キーワードやアーティストで楽曲を検索し、カーソルページネーションで取得します。",
+					"zh-TW": "依歌手或關鍵字搜尋並分頁瀏覽收錄曲目。",
+					"zh-CN": "按歌手或关键词搜索并分页浏览收录曲目。",
+					"en":    "Search and paginate tracks by artist, title, or album.",
+					"ja":    "キーワードやアーティストで収録楽曲を検索・閲覧します。",
 				},
 				Params: []module.ParamSpec{
 					{Name: "q", In: "query", Type: "string", Placeholder: "title or album", Label: module.LocalizedText{"zh-TW": "關鍵字", "zh-CN": "关键词", "en": "Keyword", "ja": "キーワード"}},
 					{Name: "artist", In: "query", Type: "string", Placeholder: "artist name", Label: module.LocalizedText{"zh-TW": "歌手", "zh-CN": "歌手", "en": "Artist", "ja": "アーティスト"}},
 					{Name: "limit", In: "query", Type: "number", Default: 20, Label: module.LocalizedText{"zh-TW": "每頁筆數", "zh-CN": "每页条数", "en": "Limit", "ja": "取得件数"}},
-					{Name: "cursor", In: "query", Type: "string", Placeholder: "next_cursor", Label: module.LocalizedText{"zh-TW": "分頁游標", "zh-CN": "分页游标", "en": "Cursor", "ja": "カーソル"}},
+					{Name: "cursor", In: "query", Type: "string", Placeholder: "next_cursor", Label: module.LocalizedText{"zh-TW": "下一頁標記", "zh-CN": "下一页标记", "en": "Cursor", "ja": "カーソル"}},
 				},
 			},
 			{
@@ -155,11 +155,11 @@ func (m *Module) Describe() module.Descriptor {
 				Path:    "/music/sources",
 				Preview: "json",
 				Title: module.LocalizedText{
-					"zh-TW": "音樂來源狀態", "zh-CN": "音乐来源状态", "en": "Music Sources", "ja": "音楽ソース状態",
+					"zh-TW": "音樂來源清單", "zh-CN": "音乐来源清单", "en": "Music Sources", "ja": "音楽ソース一覧",
 				},
 				Description: module.LocalizedText{
-					"zh-TW": "檢視各音樂來源的本地／遠端／混合狀態與健康度。", "zh-CN": "查看各音乐来源的本地／远程／混合状态与健康度。",
-					"en": "Inspect configured music sources and live availability.", "ja": "音楽ソースの種別と稼働状態を確認します。",
+					"zh-TW": "查詢目前可用的音樂來源與狀態。", "zh-CN": "查询当前可用的音乐来源与状态。",
+					"en": "List available music sources and current status.", "ja": "利用可能な音楽ソースと稼働状況を返します。",
 				},
 			},
 		},
@@ -237,7 +237,7 @@ func (m *Module) Health(_ context.Context) module.HealthReport {
 	}
 	return module.HealthReport{
 		Status:  status,
-		Summary: "lossless & multi-source audio delivery",
+		Summary: "lossless music and catalog",
 		Details: map[string]any{
 			"catalog_items":   lib.TotalCatalog(),
 			"sources_total":   len(sources),
