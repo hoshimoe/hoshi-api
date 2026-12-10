@@ -42,6 +42,23 @@ type RecentItem struct {
 	CreatedAt string `json:"created_at"` // RFC3339 UTC
 }
 
+// RecentQuery specifies filters and keyset pagination for recent invocation lookups.
+type RecentQuery struct {
+	Module   string
+	Category string
+	Search   string
+	BeforeID int64
+	Limit    int
+}
+
+// RecentPage holds one paginated slice of sanitized recent API invocations.
+type RecentPage struct {
+	Items        []RecentItem `json:"items"`
+	Total        int64        `json:"total"`
+	HasMore      bool         `json:"has_more"`
+	NextBeforeID int64        `json:"next_before_id,omitempty"`
+}
+
 // NodeHeartbeat reports sanitized runtime telemetry from a node.
 type NodeHeartbeat struct {
 	NodeID  string   `json:"node_id"`
@@ -505,31 +522,72 @@ func (s *SQLiteStore) QueryStats(ctx context.Context, trendDays int) (Snapshot, 
 
 // QueryRecent returns the newest sanitized recent records.
 func (s *SQLiteStore) QueryRecent(ctx context.Context, modFilter string, limit int) ([]RecentItem, error) {
+	page, err := s.QueryRecentPage(ctx, RecentQuery{Module: modFilter, Limit: limit})
+	if err != nil {
+		return nil, err
+	}
+	return page.Items, nil
+}
+
+// QueryRecentPage returns a filtered, keyset-paginated slice of api_recent rows.
+func (s *SQLiteStore) QueryRecentPage(ctx context.Context, q RecentQuery) (RecentPage, error) {
+	limit := q.Limit
 	if limit <= 0 {
 		limit = 30
 	}
 	if limit > 200 {
 		limit = 200
 	}
-	var (
-		rows *sql.Rows
-		err  error
-	)
-	if modFilter != "" && modFilter != "all" {
-		rows, err = s.db.QueryContext(ctx,
-			`SELECT id, module, category, label, ref_url, size_bytes, created_at FROM api_recent WHERE module = ? ORDER BY id DESC LIMIT ?`,
-			modFilter, limit)
-	} else {
-		rows, err = s.db.QueryContext(ctx,
-			`SELECT id, module, category, label, ref_url, size_bytes, created_at FROM api_recent ORDER BY id DESC LIMIT ?`,
-			limit)
+
+	var conds []string
+	var args []any
+
+	mod := strings.TrimSpace(q.Module)
+	if mod != "" && mod != "all" {
+		conds = append(conds, "module = ?")
+		args = append(args, mod)
 	}
+	if cat := strings.TrimSpace(q.Category); cat != "" {
+		conds = append(conds, "LOWER(category) = LOWER(?)")
+		args = append(args, cat)
+	}
+	if kw := strings.TrimSpace(q.Search); kw != "" {
+		pattern := "%" + escapeLike(strings.ToLower(kw)) + "%"
+		conds = append(conds, `(LOWER(label) LIKE ? ESCAPE '\' OR LOWER(category) LIKE ? ESCAPE '\' OR LOWER(ref_url) LIKE ? ESCAPE '\')`)
+		args = append(args, pattern, pattern, pattern)
+	}
+
+	baseWhere := ""
+	if len(conds) > 0 {
+		baseWhere = " WHERE " + strings.Join(conds, " AND ")
+	}
+
+	var total int64
+	if err := s.db.QueryRowContext(ctx, "SELECT COUNT(*) FROM api_recent"+baseWhere, args...).Scan(&total); err != nil {
+		return RecentPage{}, err
+	}
+
+	pageConds := append([]string{}, conds...)
+	pageArgs := append([]any{}, args...)
+	if q.BeforeID > 0 {
+		pageConds = append(pageConds, "id < ?")
+		pageArgs = append(pageArgs, q.BeforeID)
+	}
+	pageWhere := ""
+	if len(pageConds) > 0 {
+		pageWhere = " WHERE " + strings.Join(pageConds, " AND ")
+	}
+	pageArgs = append(pageArgs, limit+1)
+
+	rows, err := s.db.QueryContext(ctx,
+		"SELECT id, module, category, label, ref_url, size_bytes, created_at FROM api_recent"+pageWhere+" ORDER BY id DESC LIMIT ?",
+		pageArgs...)
 	if err != nil {
-		return nil, err
+		return RecentPage{}, err
 	}
 	defer rows.Close()
 
-	out := make([]RecentItem, 0, limit)
+	out := make([]RecentItem, 0, limit+1)
 	for rows.Next() {
 		var item RecentItem
 		if err := rows.Scan(&item.ID, &item.Module, &item.Category, &item.Label, &item.RefURL, &item.SizeBytes, &item.CreatedAt); err != nil {
@@ -537,7 +595,85 @@ func (s *SQLiteStore) QueryRecent(ctx context.Context, modFilter string, limit i
 		}
 		out = append(out, item)
 	}
-	return out, nil
+
+	hasMore := len(out) > limit
+	if hasMore {
+		out = out[:limit]
+	}
+	var nextBefore int64
+	if hasMore && len(out) > 0 {
+		nextBefore = out[len(out)-1].ID
+	}
+	return RecentPage{
+		Items:        out,
+		Total:        total,
+		HasMore:      hasMore,
+		NextBeforeID: nextBefore,
+	}, nil
+}
+
+// FilterRecentSlice applies RecentQuery filtering and keyset pagination to an
+// in-memory slice ordered newest-first (used as graceful Edge fallback).
+func FilterRecentSlice(items []RecentItem, q RecentQuery) RecentPage {
+	limit := q.Limit
+	if limit <= 0 {
+		limit = 30
+	}
+	if limit > 200 {
+		limit = 200
+	}
+	mod := strings.TrimSpace(q.Module)
+	cat := strings.ToLower(strings.TrimSpace(q.Category))
+	kw := strings.ToLower(strings.TrimSpace(q.Search))
+
+	var matched []RecentItem
+	for _, it := range items {
+		if mod != "" && mod != "all" && it.Module != mod {
+			continue
+		}
+		if cat != "" && strings.ToLower(it.Category) != cat {
+			continue
+		}
+		if kw != "" {
+			hay := strings.ToLower(it.Label + " " + it.Category + " " + it.RefURL)
+			if !strings.Contains(hay, kw) {
+				continue
+			}
+		}
+		matched = append(matched, it)
+	}
+
+	total := int64(len(matched))
+	out := make([]RecentItem, 0, limit+1)
+	for _, it := range matched {
+		if q.BeforeID > 0 && it.ID >= q.BeforeID {
+			continue
+		}
+		out = append(out, it)
+		if len(out) > limit {
+			break
+		}
+	}
+
+	hasMore := len(out) > limit
+	if hasMore {
+		out = out[:limit]
+	}
+	var nextBefore int64
+	if hasMore && len(out) > 0 {
+		nextBefore = out[len(out)-1].ID
+	}
+	return RecentPage{
+		Items:        out,
+		Total:        total,
+		HasMore:      hasMore,
+		NextBeforeID: nextBefore,
+	}
+}
+
+func escapeLike(s string) string {
+	r := strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
+	return r.Replace(s)
 }
 
 // CountNodes returns online (seen within staleWindow) and total tracked cluster nodes.

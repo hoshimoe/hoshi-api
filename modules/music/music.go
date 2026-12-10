@@ -5,6 +5,7 @@ package music
 import (
 	"context"
 	"net/http"
+	"sort"
 	"strings"
 	"sync"
 
@@ -38,6 +39,7 @@ func New() *Module { return &Module{} }
 func (m *Module) ID() string { return ModuleID }
 
 func (m *Module) Describe() module.Descriptor {
+	artistOpts, srcOpts := m.dynamicOptions()
 	return module.Descriptor{
 		ID:          ModuleID,
 		Version:     "1.0.0",
@@ -72,13 +74,13 @@ func (m *Module) Describe() module.Descriptor {
 				},
 				Params: []module.ParamSpec{
 					{
-						Name:        "artist",
-						In:          "query",
-						Type:        "string",
-						Placeholder: "e.g. YOASOBI",
+						Name: "artist",
+						In:   "query",
+						Type: "combobox",
 						Label: module.LocalizedText{
 							"zh-TW": "歌手 / 分類", "zh-CN": "歌手 / 分类", "en": "Artist", "ja": "アーティスト",
 						},
+						Options: artistOpts,
 					},
 					{
 						Name:    "delivery",
@@ -95,20 +97,22 @@ func (m *Module) Describe() module.Descriptor {
 						},
 					},
 					{
-						Name:        "source",
-						In:          "query",
-						Type:        "string",
-						Placeholder: "all",
+						Name: "source",
+						In:   "query",
+						Type: "select",
 						Label: module.LocalizedText{
 							"zh-TW": "來源名稱", "zh-CN": "来源名称", "en": "Source", "ja": "ソース名",
 						},
+						Options: srcOpts,
 					},
 					{
 						Name:        "count",
 						In:          "query",
 						Type:        "number",
 						Default:     1,
-						Placeholder: "1-10 (JSON)",
+						Min:         module.IntPtr(1),
+						Max:         module.IntPtr(10),
+						Placeholder: "1-10",
 						Label: module.LocalizedText{
 							"zh-TW": "筆數（僅 JSON）", "zh-CN": "条数（仅 JSON）", "en": "Count (JSON)", "ja": "件数（JSON のみ）",
 						},
@@ -130,9 +134,10 @@ func (m *Module) Describe() module.Descriptor {
 					"ja":    "キーワードやアーティストで収録楽曲を検索・閲覧します。",
 				},
 				Params: []module.ParamSpec{
-					{Name: "q", In: "query", Type: "string", Placeholder: "title or album", Label: module.LocalizedText{"zh-TW": "關鍵字", "zh-CN": "关键词", "en": "Keyword", "ja": "キーワード"}},
-					{Name: "artist", In: "query", Type: "string", Placeholder: "artist name", Label: module.LocalizedText{"zh-TW": "歌手", "zh-CN": "歌手", "en": "Artist", "ja": "アーティスト"}},
-					{Name: "limit", In: "query", Type: "number", Default: 20, Label: module.LocalizedText{"zh-TW": "每頁筆數", "zh-CN": "每页条数", "en": "Limit", "ja": "取得件数"}},
+					{Name: "q", In: "query", Type: "string", Placeholder: "title / album", Label: module.LocalizedText{"zh-TW": "關鍵字", "zh-CN": "关键词", "en": "Keyword", "ja": "キーワード"}},
+					{Name: "artist", In: "query", Type: "combobox", Label: module.LocalizedText{"zh-TW": "歌手", "zh-CN": "歌手", "en": "Artist", "ja": "アーティスト"}, Options: artistOpts},
+					{Name: "source", In: "query", Type: "select", Label: module.LocalizedText{"zh-TW": "來源名稱", "zh-CN": "来源名称", "en": "Source", "ja": "ソース名"}, Options: srcOpts},
+					{Name: "limit", In: "query", Type: "number", Default: 20, Min: module.IntPtr(1), Max: module.IntPtr(100), Label: module.LocalizedText{"zh-TW": "每頁筆數", "zh-CN": "每页条数", "en": "Limit", "ja": "取得件数"}},
 					{Name: "cursor", In: "query", Type: "string", Placeholder: "next_cursor", Label: module.LocalizedText{"zh-TW": "下一頁標記", "zh-CN": "下一页标记", "en": "Cursor", "ja": "カーソル"}},
 				},
 			},
@@ -267,6 +272,58 @@ func (m *Module) currentLib() *media.Library {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 	return m.lib
+}
+
+func (m *Module) dynamicOptions() (artists []module.ParamOption, sources []module.ParamOption) {
+	artists = []module.ParamOption{
+		{
+			Value: "",
+			Label: module.LocalizedText{
+				"zh-TW": "全部歌手",
+				"zh-CN": "全部歌手",
+				"en":    "All Artists",
+				"ja":    "すべてのアーティスト",
+			},
+		},
+	}
+	sources = []module.ParamOption{
+		{
+			Value: "",
+			Label: module.LocalizedText{
+				"zh-TW": "全部來源",
+				"zh-CN": "全部来源",
+				"en":    "All Sources",
+				"ja":    "すべてのソース",
+			},
+		},
+	}
+
+	lib := m.currentLib()
+	if lib == nil {
+		return artists, sources
+	}
+
+	cats := lib.Categories()
+	// Sort artists by track count descending, then alphabetically so prolific artists appear first.
+	sort.Slice(cats, func(i, j int) bool {
+		if cats[i].Count != cats[j].Count {
+			return cats[i].Count > cats[j].Count
+		}
+		return cats[i].Name < cats[j].Name
+	})
+	for _, c := range cats {
+		artists = append(artists, module.ParamOption{
+			Value: c.Name,
+			Count: c.Count,
+		})
+	}
+	for _, s := range lib.Sources() {
+		sources = append(sources, module.ParamOption{
+			Value: s.Name,
+			Count: s.ItemCount,
+		})
+	}
+	return artists, sources
 }
 
 type trackPayload struct {

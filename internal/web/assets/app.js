@@ -8,6 +8,9 @@
   const API_PREFIX = (window.__HOSHI_API_PREFIX__ || "/api/v1").replace(/\/+$/, "");
   const THEME_KEY = "hoshi-api-theme";
   const LANG_KEY = "hoshi-api-lang";
+  const MY_HISTORY_KEY = "hoshi-api-my-history";
+  const MY_HISTORY_MAX = 200;
+  const RECENT_PAGE_SIZE = 36;
   const DICT = window.HOSHI_I18N || {};
 
   // Curated gemstone accents & crisp inline SVG icons per module
@@ -55,6 +58,17 @@
     }
   }
 
+  function loadMyHistory() {
+    try {
+      const raw = localStorage.getItem(MY_HISTORY_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed.slice(0, MY_HISTORY_MAX) : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
   const state = {
     lang: detectInitialLang(),
     view: "overview",
@@ -62,15 +76,75 @@
     health: null,
     stats: null,
     recent: [],
+    recentTotal: 0,
+    recentHasMore: false,
+    recentNextCursor: "",
+    recentLoading: false,
+    recentSeq: 0,
+    myHistory: loadMyHistory(),
+    activityScope: "global",
     activityFilter: "all",
+    activityQuery: "",
+    clearConfirmArmed: false,
+    clearConfirmTimer: null,
     selectedModId: null,
     selectedEpId: null,
     paramValues: {},
     outputTab: "preview",
     lastResult: null,
     specimenImageURL: "",
+    specimenImageMeta: null,
     specimenTidbitCat: "",
+    lightboxURL: "",
   };
+
+  function saveMyHistory() {
+    try {
+      localStorage.setItem(MY_HISTORY_KEY, JSON.stringify(state.myHistory.slice(0, MY_HISTORY_MAX)));
+    } catch (_) {}
+  }
+
+  function updateMyHistoryBadge() {
+    const el = document.getElementById("myHistoryCount");
+    if (el) el.textContent = String(state.myHistory.length);
+  }
+
+  function recordMyHistory(entry) {
+    if (!entry || !entry.module) return;
+    const item = {
+      module: String(entry.module),
+      category: String(entry.category || ""),
+      label: String(entry.label || "").slice(0, 180),
+      ref_url: safeURL(entry.ref_url || ""),
+      size_bytes: Number(entry.size_bytes) || 0,
+      source: String(entry.source || ""),
+      created_at: entry.created_at || new Date().toISOString(),
+    };
+    if (item.ref_url) {
+      state.myHistory = state.myHistory.filter(x => !(x.module === item.module && x.ref_url === item.ref_url));
+    } else if (state.myHistory.length > 0 && state.myHistory[0].module === item.module && state.myHistory[0].label === item.label) {
+      state.myHistory.shift();
+    }
+    state.myHistory.unshift(item);
+    if (state.myHistory.length > MY_HISTORY_MAX) {
+      state.myHistory = state.myHistory.slice(0, MY_HISTORY_MAX);
+    }
+    saveMyHistory();
+    updateMyHistoryBadge();
+    if (state.view === "activity" && state.activityScope === "mine") {
+      renderActivity();
+    }
+  }
+
+  function clearMyHistory() {
+    state.myHistory = [];
+    saveMyHistory();
+    state.clearConfirmArmed = false;
+    clearTimeout(state.clearConfirmTimer);
+    updateMyHistoryBadge();
+    renderActivity();
+    showToast(t("activity.cleared"));
+  }
 
   /* ── Helpers ──────────────────────────────────────────────────────── */
 
@@ -197,6 +271,8 @@
     document.querySelectorAll("[data-i18n]").forEach(el => {
       el.textContent = t(el.dataset.i18n);
     });
+    const searchEl = document.getElementById("activitySearch");
+    if (searchEl) searchEl.placeholder = t("activity.searchPlaceholder");
     const metaEl = document.getElementById("specimenTidbitMeta");
     if (metaEl) {
       metaEl.textContent = state.specimenTidbitCat
@@ -205,6 +281,7 @@
     }
     const sel = document.getElementById("langSelect");
     if (sel) sel.value = state.lang;
+    updateMyHistoryBadge();
     renderAll();
   }
 
@@ -221,7 +298,10 @@
       a.classList.toggle("active", a.dataset.view === next);
     });
     if (next === "overview") { fetchStats(); fetchHealth(); }
-    if (next === "activity") fetchRecent();
+    if (next === "activity") {
+      if (state.activityScope === "global") fetchRecent();
+      else renderActivity();
+    }
     if (next === "status") fetchHealth();
     window.scrollTo({ top: 0, behavior: "instant" });
   }
@@ -264,15 +344,38 @@
     } catch (_) {}
   }
 
-  async function fetchRecent() {
+  async function fetchRecent(opts) {
+    const append = Boolean(opts && opts.append);
+    if (append && (!state.recentHasMore || !state.recentNextCursor || state.recentLoading)) return;
+    const seq = ++state.recentSeq;
+    state.recentLoading = true;
+    if (append) updateLoadMoreButton();
     try {
-      const q = state.activityFilter && state.activityFilter !== "all"
-        ? `?module=${encodeURIComponent(state.activityFilter)}&limit=50`
-        : "?limit=50";
-      const data = await apiGet("/recent" + q);
-      state.recent = data.items || [];
-      renderActivity();
-    } catch (_) {}
+      const params = new URLSearchParams();
+      params.set("limit", String(RECENT_PAGE_SIZE));
+      if (state.activityFilter && state.activityFilter !== "all") {
+        params.set("module", state.activityFilter);
+      }
+      if (state.activityQuery.trim()) {
+        params.set("q", state.activityQuery.trim());
+      }
+      if (append && state.recentNextCursor) {
+        params.set("cursor", state.recentNextCursor);
+      }
+      const data = await apiGet("/recent?" + params.toString());
+      if (seq !== state.recentSeq) return;
+      const incoming = Array.isArray(data.items) ? data.items : [];
+      state.recent = append ? state.recent.concat(incoming) : incoming;
+      state.recentTotal = typeof data.total === "number" ? data.total : state.recent.length;
+      state.recentHasMore = Boolean(data.has_more);
+      state.recentNextCursor = data.next_cursor || "";
+    } catch (_) {
+    } finally {
+      if (seq === state.recentSeq) {
+        state.recentLoading = false;
+        renderActivity();
+      }
+    }
   }
 
   /* ── Living Overview Specimen Showcase ────────────────────────────── */
@@ -305,8 +408,24 @@
       if (nameEl) nameEl.textContent = it.name || it.id;
       if (metaEl) metaEl.textContent = fmtBytes(it.size_bytes);
 
-      if (src && imgEl) {
+      if (src) {
         state.specimenImageURL = src;
+        state.specimenImageMeta = {
+          title: it.name || it.id,
+          meta: [it.category, it.source, fmtBytes(it.size_bytes)].filter(Boolean).join(" · "),
+          url: src,
+        };
+        recordMyHistory({
+          module: "image",
+          category: it.category || "",
+          label: it.name || it.id,
+          ref_url: src,
+          size_bytes: it.size_bytes,
+          source: it.source || "",
+        });
+      }
+
+      if (src && imgEl) {
         const probe = new Image();
         probe.referrerPolicy = "no-referrer";
         probe.onload = () => {
@@ -344,6 +463,12 @@
       if (textEl) textEl.textContent = it.content;
       if (metaEl) metaEl.textContent = `${t("specimen.tidbit")} · ${it.category}`;
       if (srcEl) srcEl.textContent = it.source ? `— ${it.source}` : "";
+      recordMyHistory({
+        module: "tidbit",
+        category: it.category || "",
+        label: it.content,
+        source: it.source || "",
+      });
       fetchStats();
     } catch (_) {}
   }
@@ -757,6 +882,12 @@
     if (pEl) pEl.textContent = spec.relURL;
   }
 
+  function formatOptionLabel(o) {
+    const base = loc(o.label, o.value);
+    if (o.count && o.count > 0) return `${base} (${fmtNum(o.count)})`;
+    return base;
+  }
+
   function renderStudioStage() {
     const cur = currentEndpoint();
     const inputArea = document.getElementById("studioInputArea");
@@ -773,7 +904,7 @@
       inputArea.innerHTML = `<p class="muted" style="margin:0;font-size:13px">${esc(t("studio.noParams"))}</p>`;
     } else {
       inputArea.innerHTML = `<div class="param-grid">${ep.params.map(renderParamField).join("")}</div>`;
-      inputArea.querySelectorAll("[data-param]").forEach(ctrl => {
+      inputArea.querySelectorAll("[data-param]:not([data-combobox])").forEach(ctrl => {
         const handler = () => {
           state.paramValues[ctrl.dataset.param] = ctrl.value;
           updateEndpointBar();
@@ -782,28 +913,201 @@
         ctrl.addEventListener("input", handler);
         ctrl.addEventListener("change", handler);
       });
+      wireComboboxes(inputArea, ep);
     }
 
     renderStudioOutput();
   }
 
   function renderParamField(p) {
-    const val = state.paramValues[p.name] != null ? state.paramValues[p.name] : "";
+    const val = state.paramValues[p.name] != null ? String(state.paramValues[p.name]) : "";
     const id = "param_" + p.name;
     if (p.type === "select" && Array.isArray(p.options)) {
-      const opts = p.options.map(o => `<option value="${esc(o.value)}" ${String(val) === String(o.value) ? "selected" : ""}>${esc(loc(o.label, o.value))}</option>`).join("");
+      const opts = p.options.map(o =>
+        `<option value="${esc(o.value)}" ${val === String(o.value) ? "selected" : ""}>${esc(formatOptionLabel(o))}</option>`
+      ).join("");
       return `<div class="field"><label for="${esc(id)}">${esc(loc(p.label, p.name))}</label><select id="${esc(id)}" data-param="${esc(p.name)}">${opts}</select></div>`;
     }
+    if (p.type === "combobox" && Array.isArray(p.options)) {
+      const placeholder = p.placeholder || t("studio.comboboxPlaceholder");
+      return `
+        <div class="field">
+          <label for="${esc(id)}">${esc(loc(p.label, p.name))}</label>
+          <div class="combobox" data-cb-wrap="${esc(p.name)}">
+            <div class="combobox-input-wrap">
+              <input id="${esc(id)}" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" autocomplete="off"
+                data-param="${esc(p.name)}" data-combobox="${esc(p.name)}" value="${esc(val)}" placeholder="${esc(placeholder)}">
+              <div class="combobox-controls">
+                <button type="button" class="combobox-clear" data-cb-clear="${esc(p.name)}" aria-label="Clear" ${val ? "" : "hidden"}>&times;</button>
+                <button type="button" class="combobox-toggle" data-cb-toggle="${esc(p.name)}" aria-label="Options" tabindex="-1">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+                </button>
+              </div>
+            </div>
+            <div class="combobox-menu" role="listbox" data-cb-menu="${esc(p.name)}" hidden></div>
+          </div>
+        </div>
+      `;
+    }
     if (p.type === "textarea") {
-      return `<div class="field" style="grid-column:1 / -1"><label for="${esc(id)}">${esc(loc(p.label, p.name))}</label><textarea id="${esc(id)}" rows="3" data-param="${esc(p.name)}" placeholder="${esc(p.placeholder || "")}">${esc(val)}</textarea></div>`;
+      const maxAttr = p.max != null ? ` maxlength="${esc(p.max)}"` : "";
+      return `<div class="field" style="grid-column:1 / -1"><label for="${esc(id)}">${esc(loc(p.label, p.name))}</label><textarea id="${esc(id)}" rows="3" data-param="${esc(p.name)}" placeholder="${esc(p.placeholder || "")}"${maxAttr}>${esc(val)}</textarea></div>`;
     }
     const inputType = p.type === "number" ? "number" : "text";
-    return `<div class="field"><label for="${esc(id)}">${esc(loc(p.label, p.name))}</label><input id="${esc(id)}" type="${inputType}" data-param="${esc(p.name)}" value="${esc(val)}" placeholder="${esc(p.placeholder || "")}"></div>`;
+    const minAttr = p.min != null ? ` min="${esc(p.min)}"` : "";
+    const maxAttr = p.max != null ? ` max="${esc(p.max)}"` : "";
+    return `<div class="field"><label for="${esc(id)}">${esc(loc(p.label, p.name))}</label><input id="${esc(id)}" type="${inputType}" data-param="${esc(p.name)}" value="${esc(val)}" placeholder="${esc(p.placeholder || "")}"${minAttr}${maxAttr}></div>`;
+  }
+
+  function closeAllComboboxes(exceptName) {
+    document.querySelectorAll(".combobox.is-open").forEach(wrap => {
+      if (exceptName && wrap.dataset.cbWrap === exceptName) return;
+      wrap.classList.remove("is-open");
+      const menu = wrap.querySelector(".combobox-menu");
+      const inp = wrap.querySelector("input");
+      if (menu) menu.hidden = true;
+      if (inp) inp.setAttribute("aria-expanded", "false");
+    });
+  }
+
+  function wireComboboxes(container, ep) {
+    const paramsByName = {};
+    for (const p of (ep.params || [])) paramsByName[p.name] = p;
+
+    container.querySelectorAll("[data-cb-wrap]").forEach(wrap => {
+      const name = wrap.dataset.cbWrap;
+      const spec = paramsByName[name];
+      if (!spec || !Array.isArray(spec.options)) return;
+
+      const input = wrap.querySelector(`[data-combobox="${name}"]`);
+      const menu = wrap.querySelector(`[data-cb-menu="${name}"]`);
+      const clearBtn = wrap.querySelector(`[data-cb-clear="${name}"]`);
+      const toggleBtn = wrap.querySelector(`[data-cb-toggle="${name}"]`);
+      let activeIndex = -1;
+      let visibleOptions = [];
+
+      const syncValue = (nextVal) => {
+        state.paramValues[name] = nextVal;
+        if (clearBtn) clearBtn.hidden = !nextVal;
+        updateEndpointBar();
+        if (state.outputTab === "curl" || state.outputTab === "fetch") renderStudioOutput();
+      };
+
+      const renderMenu = (filterQuery) => {
+        const q = String(filterQuery || "").trim().toLowerCase();
+        const currentVal = String(state.paramValues[name] || "");
+        visibleOptions = spec.options.filter(o => {
+          if (!q) return true;
+          const label = loc(o.label, o.value).toLowerCase();
+          return o.value.toLowerCase().includes(q) || label.includes(q);
+        });
+        activeIndex = -1;
+
+        if (!visibleOptions.length) {
+          menu.innerHTML = `<div class="combobox-empty">${esc(t("studio.comboboxEmpty"))}</div>`;
+          return;
+        }
+        menu.innerHTML = visibleOptions.map((o, i) => {
+          const label = loc(o.label, o.value);
+          const selected = currentVal === String(o.value);
+          return `
+            <button type="button" class="combobox-opt ${selected ? "is-selected" : ""}" role="option" aria-selected="${selected}" data-cb-idx="${i}">
+              <span class="combobox-opt-label">${esc(label)}</span>
+              ${o.count > 0 ? `<span class="combobox-opt-count mono">${fmtNum(o.count)}</span>` : ""}
+            </button>
+          `;
+        }).join("");
+
+        menu.querySelectorAll("[data-cb-idx]").forEach(btn => {
+          btn.addEventListener("mousedown", e => {
+            e.preventDefault(); // prevent blur before selection
+            const opt = visibleOptions[Number(btn.dataset.cbIdx)];
+            if (!opt) return;
+            input.value = opt.value;
+            syncValue(opt.value);
+            closeMenu();
+          });
+        });
+      };
+
+      const openMenu = (showAll) => {
+        closeAllComboboxes(name);
+        wrap.classList.add("is-open");
+        menu.hidden = false;
+        input.setAttribute("aria-expanded", "true");
+        renderMenu(showAll ? "" : input.value);
+      };
+
+      const closeMenu = () => {
+        wrap.classList.remove("is-open");
+        menu.hidden = true;
+        input.setAttribute("aria-expanded", "false");
+        activeIndex = -1;
+      };
+
+      const highlightOption = (nextIdx) => {
+        const btns = menu.querySelectorAll("[data-cb-idx]");
+        if (!btns.length) return;
+        activeIndex = ((nextIdx % btns.length) + btns.length) % btns.length;
+        btns.forEach((b, i) => b.classList.toggle("is-highlighted", i === activeIndex));
+        btns[activeIndex].scrollIntoView({ block: "nearest" });
+      };
+
+      input.addEventListener("focus", () => {
+        const exactMatch = spec.options.some(o => o.value === input.value);
+        openMenu(exactMatch || !input.value);
+      });
+
+      input.addEventListener("input", () => {
+        syncValue(input.value);
+        openMenu(false);
+      });
+
+      input.addEventListener("keydown", e => {
+        if (e.key === "ArrowDown") {
+          e.preventDefault();
+          if (menu.hidden) openMenu(true);
+          highlightOption(activeIndex + 1);
+        } else if (e.key === "ArrowUp") {
+          e.preventDefault();
+          if (menu.hidden) openMenu(true);
+          highlightOption(activeIndex <= 0 ? visibleOptions.length - 1 : activeIndex - 1);
+        } else if (e.key === "Enter" && !menu.hidden && activeIndex >= 0 && visibleOptions[activeIndex]) {
+          e.preventDefault();
+          const opt = visibleOptions[activeIndex];
+          input.value = opt.value;
+          syncValue(opt.value);
+          closeMenu();
+        } else if (e.key === "Escape" && !menu.hidden) {
+          e.preventDefault();
+          closeMenu();
+        }
+      });
+
+      toggleBtn?.addEventListener("mousedown", e => {
+        e.preventDefault();
+        if (menu.hidden) {
+          input.focus();
+          openMenu(true);
+        } else {
+          closeMenu();
+        }
+      });
+
+      clearBtn?.addEventListener("click", () => {
+        input.value = "";
+        syncValue("");
+        input.focus();
+        openMenu(true);
+      });
+    });
   }
 
   function renderTranslatorInputs(container, ep) {
     const srcParam = (ep.params || []).find(p => p.name === "source");
     const tgtParam = (ep.params || []).find(p => p.name === "target");
+    const textParam = (ep.params || []).find(p => p.name === "text");
+    const maxChars = (textParam && textParam.max) || 5000;
     const srcVal = state.paramValues.source || "auto";
     const tgtVal = state.paramValues.target || "zh-TW";
     const textVal = state.paramValues.text || "";
@@ -827,9 +1131,9 @@
       </div>
       <div class="tr-grid">
         <div class="tr-pane">
-          <textarea id="trInput" placeholder="${esc(t("studio.trPlaceholder"))}">${esc(textVal)}</textarea>
+          <textarea id="trInput" maxlength="${esc(maxChars)}" placeholder="${esc(t("studio.trPlaceholder"))}">${esc(textVal)}</textarea>
           <div class="tr-foot">
-            <span class="mono" id="trCharCount">${textVal.length} / 5000</span>
+            <span class="mono" id="trCharCount">${textVal.length} / ${maxChars}</span>
             <span class="mono">Ctrl+Enter</span>
           </div>
         </div>
@@ -852,7 +1156,7 @@
     tgtEl.addEventListener("change", () => { state.paramValues.target = tgtEl.value; });
     inEl.addEventListener("input", () => {
       state.paramValues.text = inEl.value;
-      if (cntEl) cntEl.textContent = `${inEl.value.length} / 5000`;
+      if (cntEl) cntEl.textContent = `${inEl.value.length} / ${maxChars}`;
     });
     inEl.addEventListener("keydown", e => {
       if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); runStudioRequest(); }
@@ -867,6 +1171,81 @@
       if (translatedText) { state.paramValues.text = translatedText; inEl.value = translatedText; }
     });
     document.getElementById("trCopyOut")?.addEventListener("click", () => copyText(translatedText));
+  }
+
+  function recordStudioResult(spec, r) {
+    if (!r || !r.ok || !spec || !spec.ep) return;
+    const kind = spec.ep.preview;
+    const j = r.json;
+
+    if (r.blobURL && r.mediaType === "image" && r.finalURL && !r.finalURL.includes("/image/random")) {
+      const name = decodeURIComponent(r.finalURL.split("/").pop() || "image");
+      recordMyHistory({
+        module: "image",
+        category: state.paramValues.category || "",
+        label: name,
+        ref_url: r.finalURL,
+      });
+      return;
+    }
+
+    if (!j) return;
+
+    if (kind === "image") {
+      const list = j.item ? [j.item] : (Array.isArray(j.items) ? j.items : []);
+      for (let i = list.length - 1; i >= 0; i--) {
+        const it = list[i];
+        recordMyHistory({
+          module: "image",
+          category: it.category || "",
+          label: it.name || it.id,
+          ref_url: it.url || "",
+          size_bytes: it.size_bytes,
+          source: it.source || "",
+        });
+      }
+      return;
+    }
+
+    if (kind === "audio") {
+      const list = j.item ? [j.item] : (Array.isArray(j.items) ? j.items : []);
+      for (let i = list.length - 1; i >= 0; i--) {
+        const it = list[i];
+        recordMyHistory({
+          module: "music",
+          category: it.artist || "",
+          label: [it.artist, it.title].filter(Boolean).join(" - ") || it.id,
+          ref_url: it.url || "",
+          size_bytes: it.size_bytes,
+          source: it.source || "",
+        });
+      }
+      return;
+    }
+
+    if (kind === "tidbit") {
+      const list = j.item ? [j.item] : (Array.isArray(j.items) ? j.items : []);
+      for (let i = list.length - 1; i >= 0; i--) {
+        const it = list[i];
+        recordMyHistory({
+          module: "tidbit",
+          category: it.category || "",
+          label: it.content || "",
+          source: it.source || "",
+        });
+      }
+      return;
+    }
+
+    if ((kind === "translate" || spec.ep.path === "/translate") && j.translated_text) {
+      const from = j.detected_source || (spec.body && spec.body.source) || state.paramValues.source || "auto";
+      const to = j.target || (spec.body && spec.body.target) || state.paramValues.target || "";
+      recordMyHistory({
+        module: "translate",
+        category: to,
+        label: `${from} → ${to}: ${j.translated_text}`,
+      });
+    }
   }
 
   async function runStudioRequest() {
@@ -899,6 +1278,7 @@
       }
 
       state.lastResult = { ok: res.ok, status: res.status, latencyMs, reqId, json, blobURL, mediaType, finalURL: res.url };
+      recordStudioResult(spec, state.lastResult);
     } catch (err) {
       state.lastResult = { ok: false, status: 0, latencyMs: Math.round(performance.now() - started), json: { error: { code: "network_error", message: String(err) } } };
     } finally {
@@ -955,8 +1335,9 @@
 
     const kind = spec.ep.preview;
     if (r.blobURL && r.mediaType === "image") {
+      const linkURL = (r.finalURL && !r.finalURL.includes("/image/random")) ? safeURL(r.finalURL) : "";
       outEl.innerHTML = `<div class="preview-image-stage"><div class="preview-frame"><img src="${r.blobURL}" alt="preview" id="studioImgPreview"></div></div>`;
-      wireLightboxImage("studioImgPreview", r.blobURL);
+      wireLightboxImage("studioImgPreview", r.blobURL, { title: linkURL ? decodeURIComponent(linkURL.split("/").pop() || "") : "", url: linkURL });
       return;
     }
     if (r.blobURL && r.mediaType === "audio") {
@@ -982,35 +1363,75 @@
           </div>
         </div>
       `;
-      if (imgSrc) wireLightboxImage("studioImgPreview", imgSrc);
+      if (imgSrc) {
+        wireLightboxImage("studioImgPreview", imgSrc, {
+          title: it.name || it.id,
+          meta: [it.category, it.source, fmtBytes(it.size_bytes)].filter(Boolean).join(" · "),
+          url: imgSrc,
+        });
+      }
       return;
     }
 
-    if (kind === "audio" && r.json && r.json.item) {
-      const it = r.json.item;
-      const src = safeURL(it.url);
+    if (kind === "image" && r.json && Array.isArray(r.json.items)) {
       outEl.innerHTML = `
-        <div class="preview-audio-stage">
-          <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline">
-            <div>
-              <div style="font-family:var(--font-serif);font-size:20px;font-weight:600">${esc(it.title)}</div>
-              <div class="muted" style="font-size:13px">${esc(it.artist)}${it.album ? " · " + esc(it.album) : ""}</div>
-            </div>
-            <div style="display:flex;gap:8px;align-items:center">
-              ${it.source ? `<span class="badge badge-coral">${esc(it.source)}</span>` : ""}
-              ${it.duration_sec ? `<span class="mono muted">${fmtDuration(it.duration_sec)}</span>` : ""}
-              <span class="mono muted">${fmtBytes(it.size_bytes)}</span>
-            </div>
-          </div>
-          ${src ? `<audio controls preload="metadata" src="${esc(src)}"></audio>` : ""}
+        <div class="preview-image-grid">
+          ${r.json.items.map((it, i) => {
+            const imgSrc = safeURL(it.url);
+            return `
+              <div class="preview-tile">
+                <button type="button" class="preview-tile-media" data-preview-img-idx="${i}">
+                  ${imgSrc ? `<img src="${esc(imgSrc)}" alt="${esc(it.name)}" loading="lazy" referrerpolicy="no-referrer">` : ""}
+                </button>
+                <div class="preview-tile-foot">
+                  <span class="badge badge-indigo">${esc(it.source || it.category)}</span>
+                  ${imgSrc ? `<a href="${esc(imgSrc)}" target="_blank" rel="noopener" class="act-mini-btn">${esc(t("studio.openOriginal"))}</a>` : ""}
+                </div>
+              </div>
+            `;
+          }).join("")}
         </div>
       `;
+      outEl.querySelectorAll("[data-preview-img-idx]").forEach(btn => {
+        const it = r.json.items[Number(btn.dataset.previewImgIdx)];
+        const imgSrc = it && safeURL(it.url);
+        if (!imgSrc) return;
+        btn.addEventListener("click", () => openLightbox(imgSrc, {
+          title: it.name || it.id,
+          meta: [it.category, it.source, fmtBytes(it.size_bytes)].filter(Boolean).join(" · "),
+          url: imgSrc,
+        }));
+      });
       return;
     }
 
-    if (kind === "tidbit" && r.json && r.json.item) {
-      const it = r.json.item;
-      outEl.innerHTML = `
+    if (kind === "audio" && r.json && (r.json.item || Array.isArray(r.json.items))) {
+      const list = r.json.item ? [r.json.item] : r.json.items;
+      outEl.innerHTML = `<div class="preview-stack">${list.map(it => {
+        const src = safeURL(it.url);
+        return `
+          <div class="preview-audio-stage">
+            <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline">
+              <div>
+                <div style="font-family:var(--font-serif);font-size:20px;font-weight:600">${esc(it.title)}</div>
+                <div class="muted" style="font-size:13px">${esc(it.artist)}${it.album ? " · " + esc(it.album) : ""}</div>
+              </div>
+              <div style="display:flex;gap:8px;align-items:center">
+                ${it.source ? `<span class="badge badge-coral">${esc(it.source)}</span>` : ""}
+                ${it.duration_sec ? `<span class="mono muted">${fmtDuration(it.duration_sec)}</span>` : ""}
+                <span class="mono muted">${fmtBytes(it.size_bytes)}</span>
+              </div>
+            </div>
+            ${src ? `<audio controls preload="metadata" src="${esc(src)}"></audio>` : ""}
+          </div>
+        `;
+      }).join("")}</div>`;
+      return;
+    }
+
+    if (kind === "tidbit" && r.json && (r.json.item || Array.isArray(r.json.items))) {
+      const list = r.json.item ? [r.json.item] : r.json.items;
+      outEl.innerHTML = `<div class="preview-stack">${list.map(it => `
         <div class="preview-tidbit-card">
           <p class="preview-tidbit-text">${esc(it.content)}</p>
           <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:12.5px">
@@ -1019,22 +1440,72 @@
             ${it.source ? `<span class="muted">— ${esc(it.source)}</span>` : ""}
           </div>
         </div>
-      `;
+      `).join("")}</div>`;
       return;
     }
 
     outEl.innerHTML = `<pre class="code-block">${highlightJSON(r.json)}</pre>`;
   }
 
-  function wireLightboxImage(imgId, src) {
-    const img = document.getElementById(imgId);
+  function openLightbox(src, info) {
     const lb = document.getElementById("lightbox");
     const lbImg = document.getElementById("lightboxImg");
-    if (!img || !lb || !lbImg) return;
-    img.addEventListener("click", () => { lbImg.src = src; lb.hidden = false; });
+    const lbBar = document.getElementById("lightboxBar");
+    const lbTitle = document.getElementById("lightboxTitle");
+    const lbMeta = document.getElementById("lightboxMeta");
+    const lbOpen = document.getElementById("lightboxOpenLink");
+    const lbCopy = document.getElementById("lightboxCopyBtn");
+    if (!src || !lb || !lbImg) return;
+
+    lbImg.src = src;
+    const url = info && info.url ? safeURL(info.url) : (src.startsWith("blob:") ? "" : safeURL(src));
+    state.lightboxURL = url;
+
+    const title = (info && info.title) || "";
+    const meta = (info && info.meta) || "";
+    if (lbTitle) lbTitle.textContent = title;
+    if (lbMeta) lbMeta.textContent = meta;
+    if (lbOpen) {
+      lbOpen.href = url || "#";
+      lbOpen.hidden = !url;
+    }
+    if (lbCopy) lbCopy.hidden = !url;
+    if (lbBar) lbBar.hidden = !(title || meta || url);
+    lb.hidden = false;
   }
 
-  /* ── Activity ─────────────────────────────────────────────────────── */
+  function wireLightboxImage(imgId, src, info) {
+    const img = document.getElementById(imgId);
+    if (!img) return;
+    img.addEventListener("click", () => openLightbox(src, info));
+  }
+
+  /* ── Activity (Global + Personal History) ─────────────────────────── */
+
+  function setActivityScope(scope) {
+    const next = scope === "mine" ? "mine" : "global";
+    state.activityScope = next;
+    state.clearConfirmArmed = false;
+    clearTimeout(state.clearConfirmTimer);
+    if (next === "global") {
+      fetchRecent();
+    } else {
+      renderActivity();
+    }
+  }
+
+  function filteredMyHistory() {
+    const mod = state.activityFilter;
+    const kw = state.activityQuery.trim().toLowerCase();
+    return state.myHistory.filter(item => {
+      if (mod && mod !== "all" && item.module !== mod) return false;
+      if (kw) {
+        const hay = `${item.label || ""} ${item.category || ""} ${item.source || ""} ${item.ref_url || ""}`.toLowerCase();
+        if (!hay.includes(kw)) return false;
+      }
+      return true;
+    });
+  }
 
   function renderActivityFilters() {
     const bar = document.getElementById("activityFilters");
@@ -1050,45 +1521,173 @@
       btn.addEventListener("click", () => {
         state.activityFilter = btn.dataset.actFilter;
         renderActivityFilters();
-        fetchRecent();
+        if (state.activityScope === "global") fetchRecent();
+        else renderActivity();
       });
     });
   }
 
+  function updateLoadMoreButton() {
+    const wrap = document.getElementById("activityLoadMoreWrap");
+    const btn = document.getElementById("activityLoadMoreBtn");
+    if (!wrap || !btn) return;
+    const show = state.activityScope === "global" && state.recentHasMore;
+    wrap.hidden = !show;
+    if (show) {
+      btn.disabled = state.recentLoading;
+      btn.textContent = state.recentLoading
+        ? t("activity.loadingMore")
+        : `${t("activity.loadMore")} (${fmtNum(state.recent.length)} / ${fmtNum(state.recentTotal)})`;
+    }
+  }
+
   function renderActivity() {
     const stream = document.getElementById("activityStream");
+    const summaryEl = document.getElementById("activitySummary");
+    const noteEl = document.getElementById("activityScopeNote");
+    const clearBtn = document.getElementById("activityClearBtn");
+    const refreshBtn = document.getElementById("activityRefreshBtn");
+    const searchClear = document.getElementById("activitySearchClear");
     if (!stream) return;
-    if (!state.recent.length) {
-      stream.innerHTML = `<div class="sheet"><div class="empty-state">${esc(t("common.noData"))}</div></div>`;
+
+    const isMine = state.activityScope === "mine";
+    document.querySelectorAll("[data-act-scope]").forEach(btn => {
+      const active = btn.dataset.actScope === state.activityScope;
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-selected", String(active));
+    });
+    updateMyHistoryBadge();
+
+    if (clearBtn) {
+      clearBtn.hidden = !isMine || state.myHistory.length === 0;
+      clearBtn.textContent = state.clearConfirmArmed ? t("activity.clearConfirm") : t("activity.clearMine");
+    }
+    if (refreshBtn) refreshBtn.hidden = isMine;
+    if (noteEl) noteEl.textContent = isMine ? t("activity.mineNote") : t("activity.globalNote");
+    if (searchClear) searchClear.hidden = !state.activityQuery;
+
+    const items = isMine ? filteredMyHistory() : state.recent;
+    const total = isMine ? items.length : Math.max(state.recentTotal || 0, items.length);
+
+    if (summaryEl) {
+      summaryEl.textContent = total > 0
+        ? t("activity.summaryCount").replace("{shown}", fmtNum(items.length)).replace("{total}", fmtNum(total))
+        : "";
+    }
+
+    updateLoadMoreButton();
+
+    if (!items.length) {
+      stream.classList.remove("is-gallery");
+      const emptyMsg = isMine && state.myHistory.length === 0 && !state.activityQuery
+        ? t("activity.emptyMine")
+        : t("common.noData");
+      stream.innerHTML = `<div class="sheet"><div class="empty-state">${esc(emptyMsg)}</div></div>`;
       return;
     }
+
     const mods = (state.meta && state.meta.modules) || [];
-    stream.innerHTML = state.recent.map((item, idx) => {
-      const mt = moduleTheme(item.module, idx);
-      const desc = mods.find(m => m.id === item.module);
-      const modTitle = desc ? loc(desc.title, item.module) : item.module;
-      const link = safeURL(item.ref_url);
-      const labelHTML = link
-        ? `<a href="${esc(link)}" target="_blank" rel="noopener">${esc(item.label || item.ref_url)}</a>`
-        : `<span>${esc(item.label || "—")}</span>`;
-      const sizeStr = fmtBytes(item.size_bytes);
-      return `
-        <article class="activity-card" data-gem="${esc(mt.gem)}">
-          <span class="mod-medallion mod-medallion-sm" style="color:${mt.colorVar};background:${mt.softVar}">${moduleIconSVG(item.module)}</span>
-          <div class="activity-body">
-            <div class="activity-tags">
-              <span class="badge badge-${esc(mt.gem)}">${esc(modTitle)}</span>
-              ${item.category ? `<span class="badge badge-neutral">${esc(item.category)}</span>` : ""}
+    const galleryMode = state.activityFilter === "image";
+    stream.classList.toggle("is-gallery", galleryMode);
+
+    if (galleryMode) {
+      stream.innerHTML = items.map((item, idx) => {
+        const link = safeURL(item.ref_url);
+        const sizeStr = fmtBytes(item.size_bytes);
+        const badgeText = [item.category, item.source].filter(Boolean).join(" · ");
+        return `
+          <article class="gallery-card">
+            <button type="button" class="gallery-media" data-act-zoom="${idx}" ${link ? "" : "disabled"}>
+              ${link ? `<img src="${esc(link)}" alt="${esc(item.label || "image")}" loading="lazy" referrerpolicy="no-referrer">` : moduleIconSVG("image")}
+              ${badgeText ? `<span class="gallery-media-badge">${esc(badgeText)}</span>` : ""}
+              ${link ? `<span class="gallery-media-zoom">${esc(t("activity.preview"))}</span>` : ""}
+            </button>
+            <div class="gallery-body">
+              <div class="gallery-name" title="${esc(item.label || item.ref_url || "")}">${esc(item.label || "—")}</div>
+              <div class="gallery-foot">
+                <span class="mono">${esc(fmtDateTime(item.created_at))}${sizeStr !== "—" ? " · " + esc(sizeStr) : ""}</span>
+                <div class="activity-card-actions">
+                  ${link ? `<button type="button" class="act-mini-btn" data-act-copy="${idx}">${esc(t("common.copy"))}</button>` : ""}
+                  ${link ? `<a href="${esc(link)}" target="_blank" rel="noopener" class="act-mini-btn">${esc(t("studio.openOriginal"))}</a>` : ""}
+                </div>
+              </div>
             </div>
-            <div class="activity-label">${labelHTML}</div>
-          </div>
-          <div class="activity-meta mono">
-            <span>${esc(fmtDateTime(item.created_at))}</span>
-            ${sizeStr !== "—" ? `<span class="activity-size">${esc(sizeStr)}</span>` : ""}
-          </div>
-        </article>
-      `;
-    }).join("");
+          </article>
+        `;
+      }).join("");
+    } else {
+      stream.innerHTML = items.map((item, idx) => {
+        const mt = moduleTheme(item.module, idx);
+        const desc = mods.find(m => m.id === item.module);
+        const modTitle = desc ? loc(desc.title, item.module) : item.module;
+        const link = safeURL(item.ref_url);
+        const isImg = item.module === "image" && Boolean(link);
+        const leadingHTML = isImg
+          ? `<button type="button" class="activity-thumb-btn" data-act-zoom="${idx}" title="${esc(t("activity.preview"))}"><img src="${esc(link)}" alt="${esc(item.label || "image")}" loading="lazy" referrerpolicy="no-referrer"></button>`
+          : `<span class="mod-medallion mod-medallion-sm" style="color:${mt.colorVar};background:${mt.softVar}">${moduleIconSVG(item.module)}</span>`;
+        const labelHTML = link
+          ? `<a href="${esc(link)}" target="_blank" rel="noopener">${esc(item.label || item.ref_url)}</a>`
+          : `<span>${esc(item.label || "—")}</span>`;
+        const sizeStr = fmtBytes(item.size_bytes);
+        const copyTextTarget = link || item.label || "";
+        return `
+          <article class="activity-card" data-gem="${esc(mt.gem)}">
+            ${leadingHTML}
+            <div class="activity-body">
+              <div class="activity-tags">
+                <span class="badge badge-${esc(mt.gem)}">${esc(modTitle)}</span>
+                ${item.category ? `<span class="badge badge-neutral">${esc(item.category)}</span>` : ""}
+                ${item.source ? `<span class="badge badge-neutral">${esc(item.source)}</span>` : ""}
+              </div>
+              <div class="activity-label" title="${esc(item.label || "")}">${labelHTML}</div>
+            </div>
+            <div class="activity-meta mono">
+              <div class="activity-meta-top">
+                <span>${esc(fmtDateTime(item.created_at))}</span>
+                ${sizeStr !== "—" ? `<span class="activity-size">${esc(sizeStr)}</span>` : ""}
+              </div>
+              <div class="activity-card-actions">
+                ${copyTextTarget ? `<button type="button" class="act-mini-btn" data-act-copy="${idx}">${esc(t("common.copy"))}</button>` : ""}
+                ${link ? `<a href="${esc(link)}" target="_blank" rel="noopener" class="act-mini-btn">${esc(t("studio.openOriginal"))}</a>` : ""}
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    // Wire thumbnail fallbacks, lightbox zoom, and copy actions
+    stream.querySelectorAll(".activity-thumb-btn img, .gallery-media img").forEach(img => {
+      img.addEventListener("error", () => {
+        const parent = img.parentElement;
+        if (parent) {
+          img.remove();
+          parent.insertAdjacentHTML("afterbegin", moduleIconSVG("image"));
+        }
+      }, { once: true });
+    });
+
+    stream.querySelectorAll("[data-act-zoom]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const it = items[Number(btn.dataset.actZoom)];
+        const link = it && safeURL(it.ref_url);
+        if (!link) return;
+        const metaParts = [it.category, it.source, fmtBytes(it.size_bytes) !== "—" ? fmtBytes(it.size_bytes) : "", fmtDateTime(it.created_at)].filter(Boolean);
+        openLightbox(link, {
+          title: it.label || it.ref_url,
+          meta: metaParts.join(" · "),
+          url: link,
+        });
+      });
+    });
+
+    stream.querySelectorAll("[data-act-copy]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const it = items[Number(btn.dataset.actCopy)];
+        if (!it) return;
+        copyText(safeURL(it.ref_url) || it.label || "");
+      });
+    });
   }
 
   /* ── Wiring ───────────────────────────────────────────────────────── */
@@ -1130,12 +1729,7 @@
     document.getElementById("specimenRefreshImg")?.addEventListener("click", loadSpecimenImage);
     document.getElementById("specimenRefreshTidbit")?.addEventListener("click", loadSpecimenTidbit);
     document.getElementById("specimenImg")?.addEventListener("click", () => {
-      const lb = document.getElementById("lightbox");
-      const lbImg = document.getElementById("lightboxImg");
-      if (state.specimenImageURL && lb && lbImg) {
-        lbImg.src = state.specimenImageURL;
-        lb.hidden = false;
-      }
+      if (state.specimenImageURL) openLightbox(state.specimenImageURL, state.specimenImageMeta);
     });
 
     document.querySelectorAll("[data-out-tab]").forEach(btn => {
@@ -1146,10 +1740,60 @@
     });
 
     document.getElementById("statusRefreshBtn")?.addEventListener("click", () => { fetchHealth(); fetchStats(); });
-    document.getElementById("activityRefreshBtn")?.addEventListener("click", fetchRecent);
+    document.getElementById("activityRefreshBtn")?.addEventListener("click", () => fetchRecent());
+    document.getElementById("activityLoadMoreBtn")?.addEventListener("click", () => fetchRecent({ append: true }));
+
+    document.querySelectorAll("[data-act-scope]").forEach(btn => {
+      btn.addEventListener("click", () => setActivityScope(btn.dataset.actScope));
+    });
+
+    document.getElementById("activityClearBtn")?.addEventListener("click", () => {
+      if (!state.clearConfirmArmed) {
+        state.clearConfirmArmed = true;
+        renderActivity();
+        clearTimeout(state.clearConfirmTimer);
+        state.clearConfirmTimer = setTimeout(() => {
+          state.clearConfirmArmed = false;
+          renderActivity();
+        }, 3200);
+        return;
+      }
+      clearMyHistory();
+    });
+
+    const searchInput = document.getElementById("activitySearch");
+    const searchClear = document.getElementById("activitySearchClear");
+    let searchDebounce = null;
+    searchInput?.addEventListener("input", () => {
+      state.activityQuery = searchInput.value;
+      if (searchClear) searchClear.hidden = !state.activityQuery;
+      clearTimeout(searchDebounce);
+      if (state.activityScope === "mine") {
+        renderActivity();
+      } else {
+        searchDebounce = setTimeout(() => fetchRecent(), 260);
+      }
+    });
+    searchClear?.addEventListener("click", () => {
+      if (searchInput) searchInput.value = "";
+      state.activityQuery = "";
+      searchClear.hidden = true;
+      clearTimeout(searchDebounce);
+      if (state.activityScope === "mine") renderActivity();
+      else fetchRecent();
+      searchInput?.focus();
+    });
+
+    // Close open comboboxes when clicking outside
+    document.addEventListener("click", e => {
+      if (!e.target.closest(".combobox")) closeAllComboboxes();
+    });
 
     const lb = document.getElementById("lightbox");
     document.getElementById("lightboxClose")?.addEventListener("click", () => { lb.hidden = true; });
+    document.getElementById("lightboxCopyBtn")?.addEventListener("click", () => {
+      if (state.lightboxURL) copyText(state.lightboxURL);
+    });
     lb?.addEventListener("click", e => { if (e.target === lb) lb.hidden = true; });
     document.addEventListener("keydown", e => { if (e.key === "Escape" && lb && !lb.hidden) lb.hidden = true; });
   }

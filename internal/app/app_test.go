@@ -113,7 +113,7 @@ modules:
 		t.Fatalf("root portal failed: status=%d", rrRoot.Code)
 	}
 
-	// 2. /api/v1/meta advertises all 4 modules.
+	// 2. /api/v1/meta advertises all 4 modules with live data-driven param options.
 	rrMeta := httptest.NewRecorder()
 	h.ServeHTTP(rrMeta, httptest.NewRequest(http.MethodGet, "/api/v1/meta", nil))
 	if rrMeta.Code != http.StatusOK {
@@ -124,6 +124,57 @@ modules:
 	}
 	if err := json.Unmarshal(rrMeta.Body.Bytes(), &metaResp); err != nil || len(metaResp.Modules) != 4 {
 		t.Fatalf("unexpected meta modules=%d err=%v", len(metaResp.Modules), err)
+	}
+	findParam := func(modID, epID, paramName string) *module.ParamSpec {
+		for _, m := range metaResp.Modules {
+			if m.ID != modID {
+				continue
+			}
+			for _, ep := range m.Endpoints {
+				if ep.ID != epID {
+					continue
+				}
+				for i := range ep.Params {
+					if ep.Params[i].Name == paramName {
+						return &ep.Params[i]
+					}
+				}
+			}
+		}
+		return nil
+	}
+	hasOpt := func(p *module.ParamSpec, val string, minCount int) bool {
+		if p == nil {
+			return false
+		}
+		for _, o := range p.Options {
+			if o.Value == val && o.Count >= minCount {
+				return true
+			}
+		}
+		return false
+	}
+
+	if p := findParam("image", "image_random", "source"); p == nil || p.Type != "select" || !hasOpt(p, "local-disk", 1) {
+		t.Fatalf("expected image source select with local-disk option, got %+v", p)
+	}
+	if p := findParam("image", "image_random", "category"); p == nil || p.Type != "select" || !hasOpt(p, "desktop", 1) {
+		t.Fatalf("expected image category select with desktop count, got %+v", p)
+	}
+	if p := findParam("music", "music_random", "artist"); p == nil || p.Type != "combobox" || !hasOpt(p, "Hoshi", 2) {
+		t.Fatalf("expected music artist combobox with Hoshi(2), got %+v", p)
+	}
+	if p := findParam("music", "music_tracks", "source"); p == nil || p.Type != "select" || !hasOpt(p, "local-disk", 2) {
+		t.Fatalf("expected music_tracks source select with local-disk(2), got %+v", p)
+	}
+	if p := findParam("tidbit", "tidbit_items", "category"); p == nil || p.Type != "select" || !hasOpt(p, "科學", 1) || !hasOpt(p, "編程", 1) {
+		t.Fatalf("expected tidbit_items category select with loaded categories, got %+v", p)
+	}
+	if p := findParam("tidbit", "tidbit_items", "lang"); p == nil || p.Type != "select" || !hasOpt(p, "zh-TW", 2) {
+		t.Fatalf("expected tidbit_items lang select with zh-TW(2), got %+v", p)
+	}
+	if p := findParam("translate", "translate_post", "source"); p == nil || p.Type != "select" || len(p.Options) < 20 {
+		t.Fatalf("expected translate source select with >=20 languages, got %+v", p)
 	}
 
 	// 3. Music cursor pagination walks across page 1 -> page 2.
@@ -183,5 +234,70 @@ modules:
 	_ = json.Unmarshal(rrStats.Body.Bytes(), &st)
 	if st.TotalCalls != 15 || st.TodayCalls != 15 {
 		t.Fatalf("expected 15 total/today calls, got %+v", st)
+	}
+
+	// 5. Verify paginated and searchable /api/v1/recent history.
+	type recentResp struct {
+		Items []struct {
+			ID       int64  `json:"id"`
+			Module   string `json:"module"`
+			Category string `json:"category"`
+			Label    string `json:"label"`
+			RefURL   string `json:"ref_url"`
+		} `json:"items"`
+		Count      int    `json:"count"`
+		Total      int64  `json:"total"`
+		HasMore    bool   `json:"has_more"`
+		NextCursor string `json:"next_cursor"`
+	}
+	seenIDs := make(map[int64]bool)
+	cursor := ""
+	pages := 0
+	for {
+		u := "/api/v1/recent?limit=6"
+		if cursor != "" {
+			u += "&cursor=" + cursor
+		}
+		rr := httptest.NewRecorder()
+		h.ServeHTTP(rr, httptest.NewRequest(http.MethodGet, u, nil))
+		if rr.Code != http.StatusOK {
+			t.Fatalf("recent page %d failed: %d %s", pages, rr.Code, rr.Body.String())
+		}
+		var rp recentResp
+		if err := json.Unmarshal(rr.Body.Bytes(), &rp); err != nil {
+			t.Fatalf("decode recent: %v", err)
+		}
+		if rp.Total != 15 {
+			t.Fatalf("expected total=15, got %d", rp.Total)
+		}
+		for _, it := range rp.Items {
+			if seenIDs[it.ID] {
+				t.Fatalf("duplicate recent ID %d across cursor pages", it.ID)
+			}
+			seenIDs[it.ID] = true
+		}
+		pages++
+		if !rp.HasMore {
+			if rp.NextCursor != "" {
+				t.Fatalf("expected empty next_cursor when has_more=false")
+			}
+			break
+		}
+		if rp.NextCursor == "" || pages > 5 {
+			t.Fatalf("pagination stuck: pages=%d cursor=%q", pages, rp.NextCursor)
+		}
+		cursor = rp.NextCursor
+	}
+	if len(seenIDs) != 15 {
+		t.Fatalf("expected 15 unique recent items across pages, got %d", len(seenIDs))
+	}
+
+	// Search & module filter on /api/v1/recent.
+	rrSearch := httptest.NewRecorder()
+	h.ServeHTTP(rrSearch, httptest.NewRequest(http.MethodGet, "/api/v1/recent?module=image&q=star.png&limit=10", nil))
+	var sr recentResp
+	_ = json.Unmarshal(rrSearch.Body.Bytes(), &sr)
+	if sr.Total != 5 || sr.Count != 5 || sr.HasMore {
+		t.Fatalf("expected 5 matching image calls for q=star.png, got %+v", sr)
 	}
 }

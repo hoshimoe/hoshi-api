@@ -39,6 +39,7 @@ func New() *Module { return &Module{} }
 func (m *Module) ID() string { return ModuleID }
 
 func (m *Module) Describe() module.Descriptor {
+	catOpts, srcOpts := m.dynamicOptions()
 	return module.Descriptor{
 		ID:          ModuleID,
 		Version:     "1.0.0",
@@ -83,13 +84,7 @@ func (m *Module) Describe() module.Descriptor {
 						Label: module.LocalizedText{
 							"zh-TW": "分類", "zh-CN": "分类", "en": "Category", "ja": "カテゴリ",
 						},
-						Options: []module.ParamOption{
-							{Value: "auto", Label: module.LocalizedText{"zh-TW": "自動（依裝置）", "zh-CN": "自动（按设备）", "en": "Auto (By Device)", "ja": "自動（端末判別）"}},
-							{Value: "desktop", Label: module.LocalizedText{"zh-TW": "桌面壁紙", "zh-CN": "桌面壁纸", "en": "Desktop", "ja": "デスクトップ"}},
-							{Value: "mobile", Label: module.LocalizedText{"zh-TW": "行動裝置", "zh-CN": "移动设备", "en": "Mobile", "ja": "モバイル"}},
-							{Value: "sticker", Label: module.LocalizedText{"zh-TW": "貼紙 / 頭像", "zh-CN": "贴纸 / 头像", "en": "Sticker", "ja": "ステッカー"}},
-							{Value: "ico", Label: module.LocalizedText{"zh-TW": "圖示", "zh-CN": "图标", "en": "Icon", "ja": "アイコン"}},
-						},
+						Options: catOpts,
 					},
 					{
 						Name:    "delivery",
@@ -106,13 +101,13 @@ func (m *Module) Describe() module.Descriptor {
 						},
 					},
 					{
-						Name:        "source",
-						In:          "query",
-						Type:        "string",
-						Placeholder: "all",
+						Name: "source",
+						In:   "query",
+						Type: "select",
 						Label: module.LocalizedText{
 							"zh-TW": "來源名稱", "zh-CN": "来源名称", "en": "Source", "ja": "ソース名",
 						},
+						Options: srcOpts,
 					},
 					{
 						Name:        "max_size",
@@ -128,7 +123,9 @@ func (m *Module) Describe() module.Descriptor {
 						In:          "query",
 						Type:        "number",
 						Default:     1,
-						Placeholder: "1-10 (JSON)",
+						Min:         module.IntPtr(1),
+						Max:         module.IntPtr(10),
+						Placeholder: "1-10",
 						Label: module.LocalizedText{
 							"zh-TW": "筆數（僅 JSON）", "zh-CN": "条数（仅 JSON）", "en": "Count (JSON)", "ja": "件数（JSON のみ）",
 						},
@@ -266,6 +263,89 @@ func (m *Module) currentLib() *media.Library {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 	return m.lib
+}
+
+var imageCategoryLabels = map[string]module.LocalizedText{
+	"desktop": {"zh-TW": "桌面壁紙", "zh-CN": "桌面壁纸", "en": "Desktop", "ja": "デスクトップ"},
+	"mobile":  {"zh-TW": "行動裝置", "zh-CN": "移动设备", "en": "Mobile", "ja": "モバイル"},
+	"sticker": {"zh-TW": "貼紙 / 頭像", "zh-CN": "贴纸 / 头像", "en": "Sticker", "ja": "ステッカー"},
+	"ico":     {"zh-TW": "圖示", "zh-CN": "图标", "en": "Icon", "ja": "アイコン"},
+}
+
+var imageCategoryOrder = []string{"desktop", "mobile", "sticker", "ico"}
+
+func (m *Module) dynamicOptions() (categories []module.ParamOption, sources []module.ParamOption) {
+	categories = []module.ParamOption{
+		{
+			Value: "auto",
+			Label: module.LocalizedText{
+				"zh-TW": "自動（依裝置）",
+				"zh-CN": "自动（按设备）",
+				"en":    "Auto (By Device)",
+				"ja":    "自動（端末判別）",
+			},
+		},
+	}
+	sources = []module.ParamOption{
+		{
+			Value: "",
+			Label: module.LocalizedText{
+				"zh-TW": "全部來源",
+				"zh-CN": "全部来源",
+				"en":    "All Sources",
+				"ja":    "すべてのソース",
+			},
+		},
+	}
+
+	lib := m.currentLib()
+	if lib == nil {
+		for _, k := range imageCategoryOrder {
+			categories = append(categories, module.ParamOption{Value: k, Label: imageCategoryLabels[k]})
+		}
+		return categories, sources
+	}
+
+	liveCats := lib.Categories()
+	if len(liveCats) == 0 {
+		for _, k := range imageCategoryOrder {
+			categories = append(categories, module.ParamOption{Value: k, Label: imageCategoryLabels[k]})
+		}
+	} else {
+		countByName := make(map[string]int, len(liveCats))
+		for _, c := range liveCats {
+			countByName[c.Name] = c.Count
+		}
+		seen := make(map[string]bool, len(liveCats))
+		for _, k := range imageCategoryOrder {
+			if cnt, ok := countByName[k]; ok {
+				categories = append(categories, module.ParamOption{
+					Value: k,
+					Label: imageCategoryLabels[k],
+					Count: cnt,
+				})
+				seen[k] = true
+			}
+		}
+		// Append any custom categories present in operator catalogs (already sorted by Name).
+		for _, c := range liveCats {
+			if seen[c.Name] {
+				continue
+			}
+			categories = append(categories, module.ParamOption{
+				Value: c.Name,
+				Count: c.Count,
+			})
+		}
+	}
+
+	for _, s := range lib.Sources() {
+		sources = append(sources, module.ParamOption{
+			Value: s.Name,
+			Count: s.ItemCount,
+		})
+	}
+	return categories, sources
 }
 
 var mobileUARe = regexp.MustCompile(`(?i)(android|iphone|ipad|ipod|blackberry|iemobile|opera mini|mobile)`)

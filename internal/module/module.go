@@ -68,24 +68,30 @@ func (r RawConfig) DecodeStrictly(dst any) error {
 // (e.g. "zh-TW", "zh-CN", "en", "ja").
 type LocalizedText map[string]string
 
-// ParamOption enumerates a selectable option for a query or body parameter.
+// ParamOption enumerates a selectable or autocomplete option for a query or body parameter.
 type ParamOption struct {
 	Value string        `json:"value"`
 	Label LocalizedText `json:"label,omitempty"`
+	Count int           `json:"count,omitempty"`
 }
 
 // ParamSpec describes one interactive input for the data-driven playground.
 type ParamSpec struct {
 	Name        string        `json:"name"`
 	In          string        `json:"in"`   // "query" | "body"
-	Type        string        `json:"type"` // "string" | "select" | "number" | "boolean" | "textarea"
+	Type        string        `json:"type"` // "string" | "select" | "combobox" | "number" | "boolean" | "textarea"
 	Required    bool          `json:"required,omitempty"`
 	Default     any           `json:"default,omitempty"`
+	Min         *int          `json:"min,omitempty"`
+	Max         *int          `json:"max,omitempty"`
 	Placeholder string        `json:"placeholder,omitempty"`
 	Label       LocalizedText `json:"label"`
 	Description LocalizedText `json:"description,omitempty"`
 	Options     []ParamOption `json:"options,omitempty"`
 }
+
+// IntPtr returns a pointer to v (convenience helper for ParamSpec Min/Max bounds).
+func IntPtr(v int) *int { return &v }
 
 // EndpointSpec describes one public HTTP endpoint exposed by a module.
 type EndpointSpec struct {

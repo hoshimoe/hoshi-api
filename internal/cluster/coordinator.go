@@ -15,8 +15,10 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -367,6 +369,46 @@ func (c *Coordinator) pullSnapshotFromHub(ctx context.Context) (stats.SyncSnapsh
 	return snap, nil
 }
 
+func (c *Coordinator) pullRecentFromHub(ctx context.Context, q stats.RecentQuery) (stats.RecentPage, error) {
+	vals := url.Values{}
+	if m := strings.TrimSpace(q.Module); m != "" && m != "all" {
+		vals.Set("module", m)
+	}
+	if cat := strings.TrimSpace(q.Category); cat != "" {
+		vals.Set("category", cat)
+	}
+	if kw := strings.TrimSpace(q.Search); kw != "" {
+		vals.Set("q", kw)
+	}
+	if q.BeforeID > 0 {
+		vals.Set("before_id", strconv.FormatInt(q.BeforeID, 10))
+	}
+	if q.Limit > 0 {
+		vals.Set("limit", strconv.Itoa(q.Limit))
+	}
+	target := c.hubURL + "/internal/v1/sync/recent"
+	if enc := vals.Encode(); enc != "" {
+		target += "?" + enc
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, target, nil)
+	if err != nil {
+		return stats.RecentPage{}, err
+	}
+	resp, err := c.edgeClient.Do(req)
+	if err != nil {
+		return stats.RecentPage{}, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return stats.RecentPage{}, fmt.Errorf("hub recent query returned HTTP %d", resp.StatusCode)
+	}
+	var page stats.RecentPage
+	if err := json.NewDecoder(io.LimitReader(resp.Body, 4<<20)).Decode(&page); err != nil {
+		return stats.RecentPage{}, err
+	}
+	return page, nil
+}
+
 // StatsSnapshot returns cached or freshly fetched global statistics.
 func (c *Coordinator) StatsSnapshot(ctx context.Context, modFilter string) (stats.Snapshot, error) {
 	syncSnap, err := c.getSyncSnapshot(ctx)
@@ -378,30 +420,36 @@ func (c *Coordinator) StatsSnapshot(ctx context.Context, modFilter string) (stat
 
 // RecentItems returns cached or freshly fetched recent global invocations.
 func (c *Coordinator) RecentItems(ctx context.Context, modFilter string, limit int) ([]stats.RecentItem, error) {
-	if limit <= 0 {
-		limit = 30
-	}
-	if limit > 200 {
-		limit = 200
-	}
-	if c.store != nil {
-		return c.store.QueryRecent(ctx, modFilter, limit)
-	}
-	syncSnap, err := c.getSyncSnapshot(ctx)
+	page, err := c.RecentPage(ctx, stats.RecentQuery{Module: modFilter, Limit: limit})
 	if err != nil {
 		return nil, err
 	}
-	out := make([]stats.RecentItem, 0, limit)
-	for _, it := range syncSnap.Recent {
-		if modFilter != "" && modFilter != "all" && it.Module != modFilter {
-			continue
-		}
-		out = append(out, it)
-		if len(out) >= limit {
-			break
+	return page.Items, nil
+}
+
+// RecentPage returns a filtered, keyset-paginated slice of global recent invocations.
+// Standalone/Hub query SQLite directly; Edge pulls deep pages from Hub over mTLS
+// and degrades gracefully to its cached snapshot if Hub briefly blinks.
+func (c *Coordinator) RecentPage(ctx context.Context, q stats.RecentQuery) (stats.RecentPage, error) {
+	if q.Limit <= 0 {
+		q.Limit = 30
+	}
+	if q.Limit > 200 {
+		q.Limit = 200
+	}
+	if c.store != nil {
+		return c.store.QueryRecentPage(ctx, q)
+	}
+	if c.edgeClient != nil && c.hubURL != "" {
+		if page, err := c.pullRecentFromHub(ctx, q); err == nil {
+			return page, nil
 		}
 	}
-	return out, nil
+	syncSnap, err := c.getSyncSnapshot(ctx)
+	if err != nil {
+		return stats.RecentPage{}, err
+	}
+	return stats.FilterRecentSlice(syncSnap.Recent, q), nil
 }
 
 // Summary returns sanitized cluster topology & sync health for /api/v1/health.
@@ -512,7 +560,7 @@ func (c *Coordinator) buildLocalSyncSnapshot(ctx context.Context) (stats.SyncSna
 	if err != nil {
 		return stats.SyncSnapshot{}, err
 	}
-	rec, err := c.store.QueryRecent(ctx, "all", 100)
+	rec, err := c.store.QueryRecent(ctx, "all", 200)
 	if err != nil {
 		return stats.SyncSnapshot{}, err
 	}
@@ -607,6 +655,40 @@ func (c *Coordinator) hubHandler() http.Handler {
 			return
 		}
 		httpkit.WriteJSON(w, http.StatusOK, snap)
+	})
+
+	mux.HandleFunc("GET /internal/v1/sync/recent", func(w http.ResponseWriter, r *http.Request) {
+		if _, ok := peerNodeID(r); !ok {
+			httpkit.WriteError(w, r, http.StatusUnauthorized, "mtls_identity_missing", "valid client certificate required", false, nil)
+			return
+		}
+		q := r.URL.Query()
+		limit, err := httpkit.ParseBoundedInt(q.Get("limit"), 36, 1, 200)
+		if err != nil {
+			httpkit.WriteError(w, r, http.StatusBadRequest, "invalid_parameter", "invalid limit", false, nil)
+			return
+		}
+		var beforeID int64
+		if raw := strings.TrimSpace(q.Get("before_id")); raw != "" {
+			v, err := strconv.ParseInt(raw, 10, 64)
+			if err != nil || v < 0 {
+				httpkit.WriteError(w, r, http.StatusBadRequest, "invalid_parameter", "invalid before_id", false, nil)
+				return
+			}
+			beforeID = v
+		}
+		page, err := c.store.QueryRecentPage(r.Context(), stats.RecentQuery{
+			Module:   strings.TrimSpace(q.Get("module")),
+			Category: strings.TrimSpace(q.Get("category")),
+			Search:   strings.TrimSpace(q.Get("q")),
+			BeforeID: beforeID,
+			Limit:    limit,
+		})
+		if err != nil {
+			httpkit.WriteError(w, r, http.StatusInternalServerError, "recent_failed", "failed to query recent history", true, nil)
+			return
+		}
+		httpkit.WriteJSON(w, http.StatusOK, page)
 	})
 	return mux
 }

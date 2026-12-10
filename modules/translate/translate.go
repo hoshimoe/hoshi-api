@@ -97,18 +97,42 @@ func New() *Module { return &Module{} }
 func (m *Module) ID() string { return ModuleID }
 
 func (m *Module) Describe() module.Descriptor {
-	langOpts := []module.ParamOption{
-		{Value: "auto", Label: module.LocalizedText{"zh-TW": "自動偵測", "zh-CN": "自动检测", "en": "Auto Detect", "ja": "自動検出"}},
-		{Value: "zh-TW", Label: module.LocalizedText{"zh-TW": "繁體中文", "zh-CN": "繁体中文", "en": "Traditional Chinese", "ja": "繁体字中国語"}},
-		{Value: "zh-CN", Label: module.LocalizedText{"zh-TW": "簡體中文", "zh-CN": "简体中文", "en": "Simplified Chinese", "ja": "簡体字中国語"}},
-		{Value: "en", Label: module.LocalizedText{"zh-TW": "English", "zh-CN": "English", "en": "English", "ja": "英語"}},
-		{Value: "ja", Label: module.LocalizedText{"zh-TW": "日本語", "zh-CN": "日本語", "en": "Japanese", "ja": "日本語"}},
-		{Value: "ko", Label: module.LocalizedText{"zh-TW": "韓文", "zh-CN": "韩语", "en": "Korean", "ja": "韓国語"}},
-		{Value: "fr", Label: module.LocalizedText{"zh-TW": "法文", "zh-CN": "法语", "en": "French", "ja": "フランス語"}},
-		{Value: "de", Label: module.LocalizedText{"zh-TW": "德文", "zh-CN": "德语", "en": "German", "ja": "ドイツ語"}},
-		{Value: "es", Label: module.LocalizedText{"zh-TW": "西班牙文", "zh-CN": "西班牙语", "en": "Spanish", "ja": "スペイン語"}},
+	langOpts := make([]module.ParamOption, 0, len(supportedLanguages))
+	for _, lang := range supportedLanguages {
+		if lang.Code == "auto" {
+			langOpts = append(langOpts, module.ParamOption{
+				Value: "auto",
+				Label: module.LocalizedText{
+					"zh-TW": "自動偵測",
+					"zh-CN": "自动检测",
+					"en":    "Auto Detect",
+					"ja":    "自動検出",
+				},
+			})
+			continue
+		}
+		display := lang.NativeName
+		if lang.Name != "" && lang.Name != lang.NativeName {
+			display = lang.NativeName + " (" + lang.Name + ")"
+		}
+		langOpts = append(langOpts, module.ParamOption{
+			Value: lang.Code,
+			Label: module.LocalizedText{
+				"zh-TW": display,
+				"zh-CN": display,
+				"en":    display,
+				"ja":    display,
+			},
+		})
 	}
 	targetOpts := langOpts[1:] // target cannot be "auto"
+
+	m.mu.RLock()
+	maxChars := m.cfg.MaxChars
+	m.mu.RUnlock()
+	if maxChars <= 0 {
+		maxChars = 5000
+	}
 
 	return module.Descriptor{
 		ID:          ModuleID,
@@ -166,6 +190,7 @@ func (m *Module) Describe() module.Descriptor {
 						Type:        "textarea",
 						Required:    true,
 						Default:     "Stars shine brightest when observed in quiet darkness.",
+						Max:         module.IntPtr(maxChars),
 						Placeholder: "Enter text to translate...",
 						Label:       module.LocalizedText{"zh-TW": "待翻譯文字", "zh-CN": "待翻译文本", "en": "Text", "ja": "翻訳するテキスト"},
 					},
@@ -186,7 +211,7 @@ func (m *Module) Describe() module.Descriptor {
 					"ja":    "クエリパラメータで短文を素早く翻訳する軽量エンドポイントです。",
 				},
 				Params: []module.ParamSpec{
-					{Name: "q", In: "query", Type: "string", Required: true, Default: "Hello, starry sky!", Label: module.LocalizedText{"zh-TW": "文字", "zh-CN": "文本", "en": "Query Text", "ja": "テキスト"}},
+					{Name: "q", In: "query", Type: "string", Required: true, Default: "Hello, starry sky!", Max: module.IntPtr(maxChars), Label: module.LocalizedText{"zh-TW": "文字", "zh-CN": "文本", "en": "Query Text", "ja": "テキスト"}},
 					{Name: "source", In: "query", Type: "select", Default: "auto", Label: module.LocalizedText{"zh-TW": "來源語言", "zh-CN": "源语言", "en": "Source", "ja": "翻訳元"}, Options: langOpts},
 					{Name: "target", In: "query", Type: "select", Default: "zh-TW", Label: module.LocalizedText{"zh-TW": "目標語言", "zh-CN": "目标语言", "en": "Target", "ja": "翻訳先"}, Options: targetOpts},
 				},

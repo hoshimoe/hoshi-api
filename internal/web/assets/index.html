@@ -327,12 +327,39 @@
           <p class="chapter-kicker mono"><span class="kicker-num">IV.</span> <span data-i18n="activity.kicker">RECENT ACTIVITY</span></p>
           <h2 id="activityHeading" class="chapter-title" data-i18n="activity.title">近期調用</h2>
         </div>
-        <button type="button" class="btn-atelier-ghost btn-sm" id="activityRefreshBtn" data-i18n="common.refresh">重新整理</button>
+        <div class="activity-head-actions">
+          <div class="scope-switch" role="tablist" aria-label="History scope">
+            <button type="button" class="scope-btn active" role="tab" aria-selected="true" data-act-scope="global" id="scopeGlobal">
+              <span data-i18n="activity.scopeGlobal">全站紀錄</span>
+            </button>
+            <button type="button" class="scope-btn" role="tab" aria-selected="false" data-act-scope="mine" id="scopeMine">
+              <span data-i18n="activity.scopeMine">我的紀錄</span>
+              <span class="scope-count mono" id="myHistoryCount">0</span>
+            </button>
+          </div>
+          <button type="button" class="btn-atelier-ghost btn-sm" id="activityClearBtn" hidden data-i18n="activity.clearMine">清除紀錄</button>
+          <button type="button" class="btn-atelier-ghost btn-sm" id="activityRefreshBtn" data-i18n="common.refresh">重新整理</button>
+        </div>
       </header>
 
-      <div class="filter-strip" id="activityFilters"></div>
+      <div class="activity-toolbar">
+        <div class="filter-strip" id="activityFilters"></div>
+        <div class="activity-search-box">
+          <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
+          <input type="text" inputmode="search" id="activitySearch" class="activity-search-input" autocomplete="off">
+          <button type="button" id="activitySearchClear" class="search-clear-btn" hidden aria-label="Clear">&times;</button>
+        </div>
+      </div>
+
+      <div class="activity-meta-bar">
+        <span class="activity-summary mono" id="activitySummary"></span>
+        <span class="activity-note" id="activityScopeNote"></span>
+      </div>
 
       <div class="activity-stream" id="activityStream"></div>
+      <div class="load-more-wrap" id="activityLoadMoreWrap" hidden>
+        <button type="button" class="btn-atelier-ghost" id="activityLoadMoreBtn"></button>
+      </div>
     </section>
   </main>
 
@@ -345,7 +372,19 @@
 
   <div id="lightbox" class="lightbox" hidden aria-modal="true" role="dialog">
     <button type="button" class="lightbox-close" id="lightboxClose" aria-label="Close">&times;</button>
-    <img id="lightboxImg" alt="Full resolution preview">
+    <div class="lightbox-stage">
+      <img id="lightboxImg" alt="Full resolution preview" referrerpolicy="no-referrer">
+      <div class="lightbox-bar" id="lightboxBar" hidden>
+        <div class="lightbox-info">
+          <span class="lightbox-title" id="lightboxTitle"></span>
+          <span class="lightbox-meta mono" id="lightboxMeta"></span>
+        </div>
+        <div class="lightbox-actions">
+          <button type="button" class="btn-atelier-ghost btn-sm lightbox-btn" id="lightboxCopyBtn" data-i18n="studio.copyUrl">複製連結</button>
+          <a href="#" target="_blank" rel="noopener" class="btn-atelier-primary btn-sm lightbox-btn" id="lightboxOpenLink" data-i18n="studio.openOriginal">開啟原檔</a>
+        </div>
+      </div>
+    </div>
   </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>

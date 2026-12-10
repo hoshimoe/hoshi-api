@@ -54,10 +54,10 @@ hoshi build
 | 類別 | Method & Path | 說明 |
 |---|---|---|
 | 系統 | `GET /healthz` | 輕量負載均衡存活探針 |
-| 系統 | `GET /api/v1/meta` | 服務資訊與所有已啟用模組之互動描述器 |
+| 系統 | `GET /api/v1/meta` | 服務資訊、已啟用模組描述器與即時參數選項清單 |
 | 系統 | `GET /api/v1/health` | 模組、來源與叢集同步健康摘要（脫敏） |
 | 系統 | `GET /api/v1/stats` | 全域累計、今日統計與 14 日趨勢 |
-| 系統 | `GET /api/v1/recent` | 全站近期調用動態（不含訪客 IP） |
+| 系統 | `GET /api/v1/recent` | 全站近期調用紀錄（支援 `module`、`category`、`q` 搜尋與 `cursor` 游標分頁，不含訪客 IP） |
 | 本地資源 | `GET /api/v1/res/{module}/{source}/{id}` | 受白名單與 `os.Root` 保護的本地媒體直出（支援 `Range`） |
 | 圖像 | `GET /api/v1/image/random` | 隨機圖像（`category`、`source`、`min_size`、`max_size`、`delivery=redirect\|stream\|json`、`count`） |
 | 圖像 | `GET /api/v1/image/categories` / `sources` | 分類統計與來源狀態 |

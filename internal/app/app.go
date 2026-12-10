@@ -20,6 +20,7 @@ import (
 	"github.com/hoshimoe/hoshi-api/internal/httpkit"
 	"github.com/hoshimoe/hoshi-api/internal/module"
 	"github.com/hoshimoe/hoshi-api/internal/ratelimit"
+	"github.com/hoshimoe/hoshi-api/internal/stats"
 	"github.com/hoshimoe/hoshi-api/internal/web"
 )
 
@@ -309,23 +310,53 @@ func (s *Server) handleStats(w http.ResponseWriter, r *http.Request) {
 	httpkit.WriteJSON(w, http.StatusOK, snap)
 }
 
+type recentCursor struct {
+	BeforeID int64 `json:"before_id"`
+}
+
 func (s *Server) handleRecent(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	modFilter := strings.TrimSpace(q.Get("module"))
-	limit, err := httpkit.ParseBoundedInt(q.Get("limit"), 30, 1, 200)
+	catFilter := strings.TrimSpace(q.Get("category"))
+	search := strings.TrimSpace(q.Get("q"))
+
+	limit, err := httpkit.ParseBoundedInt(q.Get("limit"), 36, 1, 200)
 	if err != nil {
 		httpkit.WriteError(w, r, http.StatusBadRequest, "invalid_parameter", "invalid limit: "+err.Error(), false, nil)
 		return
 	}
-	items, err := s.coordinator.RecentItems(r.Context(), modFilter, limit)
+
+	var cur recentCursor
+	if rawCur := strings.TrimSpace(q.Get("cursor")); rawCur != "" {
+		if err := httpkit.DecodeCursor(rawCur, &cur); err != nil {
+			httpkit.WriteError(w, r, http.StatusBadRequest, "invalid_cursor", err.Error(), false, nil)
+			return
+		}
+	}
+
+	page, err := s.coordinator.RecentPage(r.Context(), stats.RecentQuery{
+		Module:   modFilter,
+		Category: catFilter,
+		Search:   search,
+		BeforeID: cur.BeforeID,
+		Limit:    limit,
+	})
 	if err != nil {
 		httpkit.WriteError(w, r, http.StatusServiceUnavailable, "recent_unavailable",
 			"recent activity is temporarily unavailable", true, nil)
 		return
 	}
+
+	nextCursor := ""
+	if page.HasMore && page.NextBeforeID > 0 {
+		nextCursor, _ = httpkit.EncodeCursor(recentCursor{BeforeID: page.NextBeforeID})
+	}
 	httpkit.WriteJSON(w, http.StatusOK, map[string]any{
-		"items": items,
-		"count": len(items),
+		"items":       page.Items,
+		"count":       len(page.Items),
+		"total":       page.Total,
+		"has_more":    page.HasMore,
+		"next_cursor": nextCursor,
 	})
 }
 

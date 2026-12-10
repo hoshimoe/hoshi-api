@@ -143,6 +143,29 @@ func TestHubEdgeMTLSSyncIdempotencyAndAuth(t *testing.T) {
 		t.Fatalf("expected >=2 online nodes on hub, got %+v", sum)
 	}
 
+	// 5b. Verify Edge deep recent pagination & search over mTLS against Hub.
+	recP1, err := edge.RecentPage(ctx, stats.RecentQuery{Module: "image", Limit: 1})
+	if err != nil {
+		t.Fatalf("edge RecentPage 1: %v", err)
+	}
+	if recP1.Total != 2 || len(recP1.Items) != 1 || !recP1.HasMore || recP1.NextBeforeID <= 0 {
+		t.Fatalf("unexpected edge RecentPage 1: %+v", recP1)
+	}
+	recP2, err := edge.RecentPage(ctx, stats.RecentQuery{Module: "image", BeforeID: recP1.NextBeforeID, Limit: 1})
+	if err != nil {
+		t.Fatalf("edge RecentPage 2: %v", err)
+	}
+	if recP2.Total != 2 || len(recP2.Items) != 1 || recP2.HasMore {
+		t.Fatalf("unexpected edge RecentPage 2: %+v", recP2)
+	}
+	recSearch, err := edge.RecentPage(ctx, stats.RecentQuery{Search: "edge-img", Limit: 10})
+	if err != nil {
+		t.Fatalf("edge RecentPage search: %v", err)
+	}
+	if recSearch.Total != 1 || len(recSearch.Items) != 1 || recSearch.Items[0].Label != "edge-img.png" {
+		t.Fatalf("unexpected edge RecentPage search: %+v", recSearch)
+	}
+
 	// 6. Verify batch idempotency: applying the exact same batch twice must NOT double count.
 	dupBatch := stats.Batch{
 		BatchID: "b_fixed_idempotent_001",

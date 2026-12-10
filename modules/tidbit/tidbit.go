@@ -52,6 +52,7 @@ func New() *Module { return &Module{} }
 func (m *Module) ID() string { return ModuleID }
 
 func (m *Module) Describe() module.Descriptor {
+	langOpts, catOpts := m.dynamicOptions()
 	return module.Descriptor{
 		ID:          ModuleID,
 		Version:     "1.0.0",
@@ -93,28 +94,24 @@ func (m *Module) Describe() module.Descriptor {
 						Label: module.LocalizedText{
 							"zh-TW": "語言", "zh-CN": "语言", "en": "Language", "ja": "言語",
 						},
-						Options: []module.ParamOption{
-							{Value: "", Label: module.LocalizedText{"zh-TW": "全部語言", "zh-CN": "全部语言", "en": "All Languages", "ja": "すべての言語"}},
-							{Value: "zh-TW", Label: module.LocalizedText{"zh-TW": "繁體中文", "zh-CN": "繁体中文", "en": "Traditional Chinese", "ja": "繁体字中国語"}},
-							{Value: "zh-CN", Label: module.LocalizedText{"zh-TW": "簡體中文", "zh-CN": "简体中文", "en": "Simplified Chinese", "ja": "簡体字中国語"}},
-							{Value: "en", Label: module.LocalizedText{"zh-TW": "English", "zh-CN": "English", "en": "English", "ja": "英語"}},
-							{Value: "ja", Label: module.LocalizedText{"zh-TW": "日本語", "zh-CN": "日本語", "en": "Japanese", "ja": "日本語"}},
-						},
+						Options: langOpts,
 					},
 					{
-						Name:        "category",
-						In:          "query",
-						Type:        "string",
-						Placeholder: "科學 / 編程 / 生活",
+						Name: "category",
+						In:   "query",
+						Type: "select",
 						Label: module.LocalizedText{
 							"zh-TW": "分類", "zh-CN": "分类", "en": "Category", "ja": "カテゴリ",
 						},
+						Options: catOpts,
 					},
 					{
 						Name:    "count",
 						In:      "query",
 						Type:    "number",
 						Default: 1,
+						Min:     module.IntPtr(1),
+						Max:     module.IntPtr(10),
 						Label: module.LocalizedText{
 							"zh-TW": "筆數 (1-10)", "zh-CN": "条数 (1-10)", "en": "Count (1-10)", "ja": "件数 (1-10)",
 						},
@@ -136,10 +133,10 @@ func (m *Module) Describe() module.Descriptor {
 					"ja":    "言語・カテゴリ・キーワードで豆知識を検索・閲覧します。",
 				},
 				Params: []module.ParamSpec{
-					{Name: "lang", In: "query", Type: "string", Placeholder: "zh-TW", Label: module.LocalizedText{"zh-TW": "語言", "zh-CN": "语言", "en": "Language", "ja": "言語"}},
-					{Name: "category", In: "query", Type: "string", Placeholder: "科學", Label: module.LocalizedText{"zh-TW": "分類", "zh-CN": "分类", "en": "Category", "ja": "カテゴリ"}},
+					{Name: "lang", In: "query", Type: "select", Label: module.LocalizedText{"zh-TW": "語言", "zh-CN": "语言", "en": "Language", "ja": "言語"}, Options: langOpts},
+					{Name: "category", In: "query", Type: "select", Label: module.LocalizedText{"zh-TW": "分類", "zh-CN": "分类", "en": "Category", "ja": "カテゴリ"}, Options: catOpts},
 					{Name: "q", In: "query", Type: "string", Placeholder: "keyword", Label: module.LocalizedText{"zh-TW": "關鍵字", "zh-CN": "关键词", "en": "Keyword", "ja": "キーワード"}},
-					{Name: "limit", In: "query", Type: "number", Default: 20, Label: module.LocalizedText{"zh-TW": "每頁筆數", "zh-CN": "每页条数", "en": "Limit", "ja": "件数"}},
+					{Name: "limit", In: "query", Type: "number", Default: 20, Min: module.IntPtr(1), Max: module.IntPtr(100), Label: module.LocalizedText{"zh-TW": "每頁筆數", "zh-CN": "每页条数", "en": "Limit", "ja": "件数"}},
 				},
 			},
 			{
@@ -166,6 +163,9 @@ func (m *Module) Describe() module.Descriptor {
 				Description: module.LocalizedText{
 					"zh-TW": "回傳各領域分類與條目數（可選按語系過濾）。", "zh-CN": "返回各领域分类与条目数（可选按语系过滤）。",
 					"en": "List categories and counts, optionally filtered by lang.", "ja": "カテゴリ別件数を返します。",
+				},
+				Params: []module.ParamSpec{
+					{Name: "lang", In: "query", Type: "select", Label: module.LocalizedText{"zh-TW": "語言", "zh-CN": "语言", "en": "Language", "ja": "言語"}, Options: langOpts},
 				},
 			},
 		},
@@ -286,6 +286,107 @@ func (m *Module) snapshot() []Item {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 	return m.items
+}
+
+var tidbitLangLabels = map[string]module.LocalizedText{
+	"zh-TW": {"zh-TW": "繁體中文", "zh-CN": "繁体中文", "en": "Traditional Chinese", "ja": "繁体字中国語"},
+	"zh-CN": {"zh-TW": "簡體中文", "zh-CN": "简体中文", "en": "Simplified Chinese", "ja": "簡体字中国語"},
+	"en":    {"zh-TW": "English", "zh-CN": "English", "en": "English", "ja": "英語"},
+	"ja":    {"zh-TW": "日本語", "zh-CN": "日本語", "en": "Japanese", "ja": "日本語"},
+}
+
+var tidbitLangOrder = []string{"zh-TW", "zh-CN", "en", "ja"}
+
+var tidbitCategoryLabels = map[string]module.LocalizedText{
+	"科學":  {"zh-TW": "科學", "zh-CN": "科学", "en": "Science", "ja": "科学"},
+	"生活":  {"zh-TW": "生活", "zh-CN": "生活", "en": "Daily Life", "ja": "生活"},
+	"編程":  {"zh-TW": "編程", "zh-CN": "编程", "en": "Programming", "ja": "プログラミング"},
+	"心理學": {"zh-TW": "心理學", "zh-CN": "心理学", "en": "Psychology", "ja": "心理学"},
+	"金融":  {"zh-TW": "金融", "zh-CN": "金融", "en": "Finance", "ja": "金融"},
+}
+
+func (m *Module) dynamicOptions() (langs []module.ParamOption, cats []module.ParamOption) {
+	langs = []module.ParamOption{
+		{
+			Value: "",
+			Label: module.LocalizedText{
+				"zh-TW": "全部語言",
+				"zh-CN": "全部语言",
+				"en":    "All Languages",
+				"ja":    "すべての言語",
+			},
+		},
+	}
+	cats = []module.ParamOption{
+		{
+			Value: "",
+			Label: module.LocalizedText{
+				"zh-TW": "全部分類",
+				"zh-CN": "全部分类",
+				"en":    "All Categories",
+				"ja":    "すべてのカテゴリ",
+			},
+		},
+	}
+
+	items := m.snapshot()
+	if len(items) == 0 {
+		for _, code := range tidbitLangOrder {
+			langs = append(langs, module.ParamOption{Value: code, Label: tidbitLangLabels[code]})
+		}
+		return langs, cats
+	}
+
+	langCounts := make(map[string]int)
+	catCounts := make(map[string]int)
+	for _, it := range items {
+		if it.Lang != "" {
+			langCounts[it.Lang]++
+		}
+		if it.Category != "" {
+			catCounts[it.Category]++
+		}
+	}
+
+	seenLang := make(map[string]bool, len(langCounts))
+	for _, code := range tidbitLangOrder {
+		if cnt, ok := langCounts[code]; ok {
+			langs = append(langs, module.ParamOption{
+				Value: code,
+				Label: tidbitLangLabels[code],
+				Count: cnt,
+			})
+			seenLang[code] = true
+		}
+	}
+	var extraLangs []string
+	for code := range langCounts {
+		if !seenLang[code] {
+			extraLangs = append(extraLangs, code)
+		}
+	}
+	sort.Strings(extraLangs)
+	for _, code := range extraLangs {
+		langs = append(langs, module.ParamOption{
+			Value: code,
+			Label: tidbitLangLabels[code],
+			Count: langCounts[code],
+		})
+	}
+
+	var catNames []string
+	for name := range catCounts {
+		catNames = append(catNames, name)
+	}
+	sort.Strings(catNames)
+	for _, name := range catNames {
+		cats = append(cats, module.ParamOption{
+			Value: name,
+			Label: tidbitCategoryLabels[name],
+			Count: catCounts[name],
+		})
+	}
+	return langs, cats
 }
 
 func (m *Module) filter(langs, categories []string, query string) []Item {
