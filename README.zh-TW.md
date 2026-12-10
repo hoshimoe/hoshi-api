@@ -31,11 +31,11 @@
 
 ---
 
-> **線上實例：** [https://api.oha.li](https://api.oha.li) · **NekoAPI 繼任者：** Hoshi API 以零依賴純 Go 靜態執行檔、嚴格 YAML 設定、本地／混合磁碟直出與內建多節點 mTLS 統計同步，全面取代舊版 NekoAPI。
+> **線上實例：** [https://api.oha.li](https://api.oha.li)
 
 ## 核心特性
 
-- **編譯期模組框架（[`internal/module`](internal/module/module.go)）**：所有 API 透過統一介面平權註冊，無執行期動態腳本或舊式寫入後台；新增模組後前臺目錄與互動工坊自動呈現，並支援由後端即時回傳參數選項與可搜尋自動補全。
+- **編譯期模組框架（[`internal/module`](internal/module/module.go)）**：所有 API 透過統一介面平權註冊，無執行期動態腳本或寫入式後台；新增模組後前臺目錄與互動工坊自動呈現，並支援由後端即時回傳參數選項與可搜尋自動補全。
 - **本地／遠端／混合 `res` 支援（[`internal/media`](internal/media/library.go)）**：統一無網域邏輯相對路徑清單，來源支援 `local`、`remote`、`hybrid`（本地優先、缺檔自動退遠端）。本地檔案經 Go 1.24 `os.Root` 封鎖遍歷與符號連結逃逸，並提供原生 HTTP `Range`／`ETag` 續傳與選配 `X-Accel-Redirect`。
 - **免費零門檻翻譯反代（[`modules/translate`](modules/translate/translate.go) + [`internal/outbound`](internal/outbound/pool.go)）**：支援直連、單一本機輪換代理或多代理池（`http`／`https`／`socks5`／`socks5h`）、連線池複用、429/403/CAPTCHA 熔斷自動切換與直連回退、LRU 結果快取、字數／併發／速率防濫用，公開介面零洩漏任何代理設定。
 - **單執行檔內建 Hub-Edge mTLS 1.3 同步（[`internal/cluster`](internal/cluster/coordinator.go) + [`internal/pki`](internal/pki/pki.go)）**：請求熱路徑純記憶體增量聚合（零跨機延遲），背景透過 mTLS 1.3 冪等批次同步至 Hub，支援離線磁碟緩衝、跨節點深層歷史檢索與獨立每日統計表（清理歷史不影響今日統計與 14 日趨勢）。
@@ -91,25 +91,12 @@ hoshi build
 2. **Hub 節點**：設定 `cluster.mode: hub`、`cluster.sqlite_path` 與 `cluster.hub.{listen,ca_file,cert_file,key_file}` 並啟動同一支執行檔。
 3. **Edge 節點**：設定 `cluster.mode: edge` 與 `cluster.edge.{hub_url,server_name,ca_file,cert_file,key_file,spool_file}`（無需資料庫）。
 
-## 反向代理與舊版 NekoAPI 相容
+## 本地清單掃描工具
 
-在 Nginx 後方建議設定 `server.public_url`（如 `https://api.oha.li`）與 `server.trusted_proxies`（`127.0.0.1/32`、`::1/128`）。若由既有 NekoAPI 網域無縫升級，可於 Nginx 保留舊版端點別名：
-
-```nginx
-rewrite ^/(img|image)/?$ /api/v1/image/random last;
-rewrite ^/music/?$       /api/v1/music/random last;
-rewrite ^/tidbit/?$      /api/v1/tidbit/random last;
-```
-
-## 清單轉換與本地掃描工具
+掃描本地媒體資料夾直接生成無網域邏輯路徑的統一 v1 清單：
 
 ```sh
-# 掃描本地資料夾直接生成統一 v1 清單
 ./hoshi-api catalog scan -dir /srv/res/image -out ./data/catalog/images.json -exts jpg,jpeg,png,webp,gif
-
-# 由舊版 NekoAPI JSON 轉換為無網域邏輯清單
-./hoshi-api catalog convert -kind image -in ./image_neko_data.json -out ./data/catalog/images.json
-./hoshi-api catalog convert -kind music -in ./music_neko_data.json -out ./data/catalog/music.json
 ```
 
 ## API v1 端點總覽

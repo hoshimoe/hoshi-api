@@ -31,11 +31,11 @@
 
 ---
 
-> **公開インスタンス：** [https://api.oha.li](https://api.oha.li) · **NekoAPI の後継：** Hoshi API は依存ゼロの純 Go 静的バイナリ、厳格な YAML 設定、ローカル／ハイブリッド配信、内蔵マルチノード mTLS 統計同期により旧 NekoAPI を全面刷新します。
+> **公開インスタンス：** [https://api.oha.li](https://api.oha.li)
 
 ## 主な特徴
 
-- **コンパイル時モジュールフレームワーク（[`internal/module`](internal/module/module.go)）**：すべての API を共通インターフェースで対等に登録。動的スクリプトや旧管理画面を排し、モジュールを追加するだけで公開カタログとプレイグラウンド（動的選択肢・補完入力対応）に自動反映されます。
+- **コンパイル時モジュールフレームワーク（[`internal/module`](internal/module/module.go)）**：すべての API を共通インターフェースで対等に登録。動的スクリプトや書き込み型管理画面を排し、モジュールを追加するだけで公開カタログとプレイグラウンド（動的選択肢・補完入力対応）に自動反映されます。
 - **ローカル／リモート／ハイブリッド `res` 配信（[`internal/media`](internal/media/library.go)）**：ドメイン非依存の論理カタログにより `local`・`remote`・`hybrid`（ローカル優先・欠損時リモートフォールバック）に対応。Go 1.24 の `os.Root` でパストラバーサルやシンボリックリンク脱出を防ぎ、HTTP `Range`／`ETag` 配信と `X-Accel-Redirect` を備えます。
 - **無料・キー不要の翻訳リレー（[`modules/translate`](modules/translate/translate.go) + [`internal/outbound`](internal/outbound/pool.go)）**：直結、単一ローカルローテーションプロキシ、複数プロキシプール（`http`／`https`／`socks5`／`socks5h`）、コネクション再利用、429/403/CAPTCHA サーキットブレーカーと直結フォールバック、LRU キャッシュ、各種レート／文字数制限に対応し、プロキシ情報は公開 API に一切露出しません。
 - **単一バイナリ内蔵 Hub-Edge mTLS 1.3 同期（[`internal/cluster`](internal/cluster/coordinator.go) + [`internal/pki`](internal/pki/pki.go)）**：リクエスト処理中はメモリ内集計のみでゼロ遅延を維持し、バックグラウンドで mTLS 1.3 冪等バッチを Hub へ同期。オフラインディスクスプール、ノード横断の履歴検索、独立した日次統計テーブルを備えます。
@@ -91,25 +91,12 @@ hoshi build
 2. **Hub ノード**：`cluster.mode: hub`、`cluster.sqlite_path`、`cluster.hub.{listen,ca_file,cert_file,key_file}` を設定して起動します。
 3. **Edge ノード**：`cluster.mode: edge`、`cluster.edge.{hub_url,server_name,ca_file,cert_file,key_file,spool_file}` を設定します（Edge 側にデータベースは不要）。
 
-## リバースプロキシと旧 NekoAPI 互換設定
+## ローカルカタログ生成ツール
 
-Nginx 配下では `server.public_url`（例：`https://api.oha.li`）と `server.trusted_proxies`（`127.0.0.1/32`、`::1/128`）の設定を推奨します。旧 NekoAPI ドメインから移行する場合は Nginx 側で互換リライトを追加できます：
-
-```nginx
-rewrite ^/(img|image)/?$ /api/v1/image/random last;
-rewrite ^/music/?$       /api/v1/music/random last;
-rewrite ^/tidbit/?$      /api/v1/tidbit/random last;
-```
-
-## カタログ生成・旧形式変換ツール
+ローカルのメディアフォルダをスキャンしてドメイン非依存の統一 v1 カタログを生成できます：
 
 ```sh
-# ローカルフォルダをスキャンして統一 v1 カタログを生成
 ./hoshi-api catalog scan -dir /srv/res/image -out ./data/catalog/images.json -exts jpg,jpeg,png,webp,gif
-
-# 旧 NekoAPI JSON をドメイン非依存の v1 カタログへ変換
-./hoshi-api catalog convert -kind image -in ./image_neko_data.json -out ./data/catalog/images.json
-./hoshi-api catalog convert -kind music -in ./music_neko_data.json -out ./data/catalog/music.json
 ```
 
 ## API v1 エンドポイント一覧

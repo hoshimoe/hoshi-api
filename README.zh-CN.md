@@ -31,11 +31,11 @@
 
 ---
 
-> **在线实例：** [https://api.oha.li](https://api.oha.li) · **NekoAPI 继任者：** Hoshi API 以零依赖纯 Go 静态可执行文件、严格 YAML 配置、本地／混合磁盘直出与内置多节点 mTLS 统计同步，全面替代旧版 NekoAPI。
+> **在线实例：** [https://api.oha.li](https://api.oha.li)
 
 ## 核心特性
 
-- **编译期模块框架（[`internal/module`](internal/module/module.go)）**：所有 API 通过统一接口平权注册，无运行期动态脚本或旧式写入后台；新增模块后前台目录与交互工坊自动呈现，并支持由后端实时返回参数选项与可搜索自动补全。
+- **编译期模块框架（[`internal/module`](internal/module/module.go)）**：所有 API 通过统一接口平权注册，无运行期动态脚本或写入式后台；新增模块后前台目录与交互工坊自动呈现，并支持由后端实时返回参数选项与可搜索自动补全。
 - **本地／远端／混合 `res` 支持（[`internal/media`](internal/media/library.go)）**：统一无域名逻辑相对路径清单，来源支持 `local`、`remote`、`hybrid`（本地优先、缺文件自动回退远端）。本地文件经 Go 1.24 `os.Root` 封锁路径遍历与符号链接逃逸，提供原生 HTTP `Range`／`ETag` 续传与可选 `X-Accel-Redirect`。
 - **免费零门槛翻译反代（[`modules/translate`](modules/translate/translate.go) + [`internal/outbound`](internal/outbound/pool.go)）**：支持直连、单一本机轮换代理或多代理池（`http`／`https`／`socks5`／`socks5h`）、连接池复用、429/403/CAPTCHA 熔断自动切换与直连回退、LRU 结果缓存、字数／并发／速率防滥用，公开接口零泄露任何代理配置。
 - **单可执行文件内置 Hub-Edge mTLS 1.3 同步（[`internal/cluster`](internal/cluster/coordinator.go) + [`internal/pki`](internal/pki/pki.go)）**：请求热路径纯内存增量聚合（零跨机延迟），后台通过 mTLS 1.3 幂等批次同步至 Hub，支持离线磁盘缓冲、跨节点深层历史检索与独立每日统计表（清理历史不影响今日统计与 14 日趋势）。
@@ -91,25 +91,12 @@ hoshi build
 2. **Hub 节点**：配置 `cluster.mode: hub`、`cluster.sqlite_path` 与 `cluster.hub.{listen,ca_file,cert_file,key_file}` 并启动同一可执行文件。
 3. **Edge 节点**：配置 `cluster.mode: edge` 与 `cluster.edge.{hub_url,server_name,ca_file,cert_file,key_file,spool_file}`（无需数据库）。
 
-## 反向代理与旧版 NekoAPI 兼容
+## 本地清单扫描工具
 
-在 Nginx 后方建议配置 `server.public_url`（如 `https://api.oha.li`）与 `server.trusted_proxies`（`127.0.0.1/32`、`::1/128`）。若由既有 NekoAPI 域名无缝升级，可在 Nginx 中保留旧版端点别名：
-
-```nginx
-rewrite ^/(img|image)/?$ /api/v1/image/random last;
-rewrite ^/music/?$       /api/v1/music/random last;
-rewrite ^/tidbit/?$      /api/v1/tidbit/random last;
-```
-
-## 清单转换与本地扫描工具
+扫描本地媒体目录直接生成无域名逻辑路径的统一 v1 清单：
 
 ```sh
-# 扫描本地文件夹直接生成统一 v1 清单
 ./hoshi-api catalog scan -dir /srv/res/image -out ./data/catalog/images.json -exts jpg,jpeg,png,webp,gif
-
-# 由旧版 NekoAPI JSON 转换为无域名逻辑清单
-./hoshi-api catalog convert -kind image -in ./image_neko_data.json -out ./data/catalog/images.json
-./hoshi-api catalog convert -kind music -in ./music_neko_data.json -out ./data/catalog/music.json
 ```
 
 ## API v1 端点总览
