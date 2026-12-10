@@ -228,7 +228,10 @@ func (s *Server) buildHandler() http.Handler {
 	})
 
 	// Embedded data-driven web portal mounted at root.
-	mux.Handle("/", web.Handler(prefix))
+	mux.Handle("/", web.HandlerWithOptions(web.Options{
+		APIPrefix: prefix,
+		PublicURL: s.cfg.Server.PublicURL,
+	}))
 
 	// Global middleware stack: rate limit applies only to API endpoints (not static portal assets).
 	var h http.Handler = mux

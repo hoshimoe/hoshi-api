@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1200" y2="630" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#f8f3ea"/>
+      <stop offset="55%" stop-color="#f4ede0"/>
+      <stop offset="100%" stop-color="#e8eef9"/>
+    </linearGradient>
+    <radialGradient id="glowGold" cx="18%" cy="18%" r="48%">
+      <stop offset="0%" stop-color="#f2ae4e" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#f2ae4e" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowBlue" cx="84%" cy="22%" r="46%">
+      <stop offset="0%" stop-color="#3a7ee4" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#3a7ee4" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowTeal" cx="72%" cy="86%" r="44%">
+      <stop offset="0%" stop-color="#20b2a2" stop-opacity="0.20"/>
+      <stop offset="100%" stop-color="#20b2a2" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="badge" x1="0" y1="0" x2="88" y2="88" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fdf7ea"/>
+      <stop offset="100%" stop-color="#edf2fc"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <rect width="1200" height="630" fill="url(#glowGold)"/>
+  <rect width="1200" height="630" fill="url(#glowBlue)"/>
+  <rect width="1200" height="630" fill="url(#glowTeal)"/>
+
+  <!-- Subtle celestial astrolabe arcs -->
+  <g stroke="#7c6434" opacity="0.22">
+    <circle cx="980" cy="210" r="260" stroke-width="1.4"/>
+    <circle cx="980" cy="210" r="188" stroke-width="1.1" stroke-dasharray="4 8"/>
+    <circle cx="980" cy="210" r="112" stroke-width="1.1"/>
+    <ellipse cx="980" cy="210" rx="300" ry="96" transform="rotate(-18 980 210)" stroke-width="1.1"/>
+  </g>
+
+  <!-- Main frosted glass frame -->
+  <rect x="72" y="72" width="1056" height="486" rx="28" fill="#fdfbf7" fill-opacity="0.86" stroke="#151b28" stroke-opacity="0.12" stroke-width="1.5"/>
+
+  <!-- Top-left Brand Badge -->
+  <g transform="translate(128, 128)">
+    <rect width="76" height="76" rx="20" fill="url(#badge)" stroke="#d7ccb6" stroke-width="2"/>
+    <circle cx="38" cy="38" r="24" stroke="#b57b1e" stroke-width="2.6" opacity="0.46"/>
+    <path d="M38 12L43.2 32.8L64 38L43.2 43.2L38 64L32.8 43.2L12 38L32.8 32.8L38 12Z" fill="#d4942a" fill-opacity="0.16" stroke="#b57b1e" stroke-width="3.2" stroke-linejoin="round"/>
+    <circle cx="38" cy="38" r="4.5" fill="#b57b1e"/>
+  </g>
+
+  <text x="228" y="160" fill="#b57b1e" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" font-weight="600" letter-spacing="3">OPEN API · V1</text>
+  <text x="228" y="198" fill="#151b28" font-family="Georgia, 'Noto Serif TC', serif" font-style="italic" font-size="38" font-weight="600">Hoshi API</text>
+
+  <!-- Headline & description -->
+  <text x="128" y="304" fill="#151b28" font-family="Georgia, 'Noto Serif TC', serif" font-size="52" font-weight="600">Open interfaces for art, sound,</text>
+  <text x="128" y="366" fill="#151b28" font-family="Georgia, 'Noto Serif TC', serif" font-size="52" font-weight="600">trivia, and language.</text>
+  <text x="128" y="422" fill="#464e62" font-family="system-ui, -apple-system, sans-serif" font-size="20.5">Curated artwork, lossless music catalog, multilingual tidbits, and instant translation.</text>
+
+  <!-- Four gemstone service pills -->
+  <g transform="translate(128, 466)" font-family="system-ui, -apple-system, sans-serif" font-size="17" font-weight="600">
+    <rect x="0" y="0" width="216" height="44" rx="22" fill="#2558b8" fill-opacity="0.11" stroke="#2558b8" stroke-opacity="0.32"/>
+    <circle cx="26" cy="22" r="5" fill="#2558b8"/>
+    <text x="44" y="28" fill="#151b28">Random Image</text>
+
+    <rect x="232" y="0" width="216" height="44" rx="22" fill="#d45b36" fill-opacity="0.11" stroke="#d45b36" stroke-opacity="0.32"/>
+    <circle cx="258" cy="22" r="5" fill="#d45b36"/>
+    <text x="276" y="28" fill="#151b28">Random Music</text>
+
+    <rect x="464" y="0" width="226" height="44" rx="22" fill="#b57b1e" fill-opacity="0.13" stroke="#b57b1e" stroke-opacity="0.36"/>
+    <circle cx="490" cy="22" r="5" fill="#b57b1e"/>
+    <text x="508" y="28" fill="#151b28">Trivia &amp; Tidbits</text>
+
+    <rect x="706" y="0" width="238" height="44" rx="22" fill="#0e8e78" fill-opacity="0.11" stroke="#0e8e78" stroke-opacity="0.32"/>
+    <circle cx="732" cy="22" r="5" fill="#0e8e78"/>
+    <text x="750" y="28" fill="#151b28">Instant Translate</text>
+  </g>
+</svg>

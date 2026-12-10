@@ -1,6 +1,7 @@
 /* 4-language public-facing dictionary for hoshi-api (user-focused, zero internal jargon) */
 window.HOSHI_I18N = {
   "zh-TW": {
+    "meta.description": "Hoshi API — 免費開放的隨機插畫、無損音樂、多語冷知識與即時翻譯公開介面，免金鑰即取即用。",
     "nav.overview": "概覽",
     "nav.studio": "互動工坊",
     "nav.status": "服務狀態",
@@ -80,6 +81,7 @@ window.HOSHI_I18N = {
     "footer.note": "© 2026 Hoshi API"
   },
   "zh-CN": {
+    "meta.description": "Hoshi API — 免费开放的随机插画、无损音乐、多语冷知识与实时翻译公开接口，免密钥即取即用。",
     "nav.overview": "概览",
     "nav.studio": "交互工坊",
     "nav.status": "服务状态",
@@ -159,6 +161,7 @@ window.HOSHI_I18N = {
     "footer.note": "© 2026 Hoshi API"
   },
   "en": {
+    "meta.description": "Hoshi API — Free open API for curated random artwork, lossless music, multilingual trivia, and instant translation. Zero API key required.",
     "nav.overview": "Overview",
     "nav.studio": "Playground",
     "nav.status": "Status",
@@ -238,6 +241,7 @@ window.HOSHI_I18N = {
     "footer.note": "© 2026 Hoshi API"
   },
   "ja": {
+    "meta.description": "Hoshi API — 厳選ランダム画像、ロスレス音楽、多言語トリビア、リアルタイム翻訳を無料で利用できる公開 API。",
     "nav.overview": "概要",
     "nav.studio": "プレイグラウンド",
     "nav.status": "稼働状況",

@@ -52,6 +52,7 @@ func TestFullServerEndToEndAndConcurrency(t *testing.T) {
 server:
   listen: "127.0.0.1:0"
   api_prefix: "/api/v1"
+  public_url: "https://api.example.com"
 cluster:
   mode: "standalone"
   node_id: "test-node"
@@ -106,11 +107,48 @@ modules:
 
 	h := srv.Handler()
 
-	// 1. Embedded portal renders HTML with injected prefix.
+	// 1. Embedded portal renders HTML with injected prefix and SEO metadata.
 	rrRoot := httptest.NewRecorder()
 	h.ServeHTTP(rrRoot, httptest.NewRequest(http.MethodGet, "/", nil))
-	if rrRoot.Code != http.StatusOK || !strings.Contains(rrRoot.Body.String(), `"/api/v1"`) {
-		t.Fatalf("root portal failed: status=%d", rrRoot.Code)
+	rootHTML := rrRoot.Body.String()
+	if rrRoot.Code != http.StatusOK ||
+		!strings.Contains(rootHTML, `"/api/v1"`) ||
+		!strings.Contains(rootHTML, `<title>Hoshi API</title>`) ||
+		!strings.Contains(rootHTML, `<link rel="canonical" href="https://api.example.com/">`) ||
+		!strings.Contains(rootHTML, `"@type": "WebAPI"`) ||
+		!strings.Contains(rootHTML, `https://api.example.com/assets/og-card.png`) {
+		t.Fatalf("root portal SEO/HTML check failed: status=%d", rrRoot.Code)
+	}
+
+	// 1b. SEO & webmanifest crawler endpoints.
+	rrRobots := httptest.NewRecorder()
+	h.ServeHTTP(rrRobots, httptest.NewRequest(http.MethodGet, "/robots.txt", nil))
+	if rrRobots.Code != http.StatusOK || !strings.Contains(rrRobots.Body.String(), "Disallow: /api/v1/") || !strings.Contains(rrRobots.Body.String(), "Sitemap: https://api.example.com/sitemap.xml") {
+		t.Fatalf("robots.txt failed: status=%d body=%q", rrRobots.Code, rrRobots.Body.String())
+	}
+
+	rrSitemap := httptest.NewRecorder()
+	h.ServeHTTP(rrSitemap, httptest.NewRequest(http.MethodGet, "/sitemap.xml", nil))
+	if rrSitemap.Code != http.StatusOK || !strings.Contains(rrSitemap.Body.String(), "<loc>https://api.example.com/</loc>") {
+		t.Fatalf("sitemap.xml failed: status=%d body=%q", rrSitemap.Code, rrSitemap.Body.String())
+	}
+
+	rrManifest := httptest.NewRecorder()
+	h.ServeHTTP(rrManifest, httptest.NewRequest(http.MethodGet, "/site.webmanifest", nil))
+	if rrManifest.Code != http.StatusOK || !strings.Contains(rrManifest.Body.String(), `"Hoshi API"`) {
+		t.Fatalf("site.webmanifest failed: status=%d", rrManifest.Code)
+	}
+
+	rrFav := httptest.NewRecorder()
+	h.ServeHTTP(rrFav, httptest.NewRequest(http.MethodGet, "/favicon.ico", nil))
+	if rrFav.Code != http.StatusOK || rrFav.Header().Get("Content-Type") != "image/x-icon" || rrFav.Body.Len() < 100 {
+		t.Fatalf("favicon.ico failed: status=%d ct=%q len=%d", rrFav.Code, rrFav.Header().Get("Content-Type"), rrFav.Body.Len())
+	}
+
+	rrApple := httptest.NewRecorder()
+	h.ServeHTTP(rrApple, httptest.NewRequest(http.MethodGet, "/apple-touch-icon.png", nil))
+	if rrApple.Code != http.StatusOK || rrApple.Header().Get("Content-Type") != "image/png" || rrApple.Body.Len() < 100 {
+		t.Fatalf("apple-touch-icon.png failed: status=%d ct=%q len=%d", rrApple.Code, rrApple.Header().Get("Content-Type"), rrApple.Body.Len())
 	}
 
 	// 2. /api/v1/meta advertises all 4 modules with live data-driven param options.

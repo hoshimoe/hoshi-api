@@ -268,6 +268,8 @@
 
   function applyI18n() {
     document.documentElement.setAttribute("lang", state.lang);
+    const descMeta = document.querySelector('meta[name="description"]');
+    if (descMeta) descMeta.setAttribute("content", t("meta.description"));
     document.querySelectorAll("[data-i18n]").forEach(el => {
       el.textContent = t(el.dataset.i18n);
     });

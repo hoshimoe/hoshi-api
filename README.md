@@ -1,33 +1,72 @@
-# hoshi-api
+<div align="center">
 
-以 Go 單一靜態執行檔交付的模組化公開 API 平臺：涵蓋隨機圖像、無損音樂、多語冷知識與免費零門檻 Google 翻譯反代，內建本地資源零網路直出、Hub-Edge mTLS 多節點統計同步，以及全新設計的資料驅動公開前臺。
+# Hoshi API
 
-## 核心特性
+<p>
+  <strong>English</strong> ·
+  <a href="README.zh-TW.md">繁體中文</a> ·
+  <a href="README.zh-CN.md">简体中文</a> ·
+  <a href="README.ja.md">日本語</a>
+</p>
 
-- **編譯期模組框架（[`internal/module`](internal/module/module.go)）**：所有 API 透過統一介面平權註冊，無執行期動態腳本或舊式寫入後台；新增模組後前臺目錄與互動工作臺自動呈現。
-- **本地 `res` 支援（[`internal/media`](internal/media/library.go)）**：統一邏輯相對路徑清單，來源支援 `local`、`remote`、`hybrid`（本地優先、缺檔自動退遠端）。本地檔案經 Go 1.24 `os.Root` 封鎖遍歷與 symlink 逃逸，並提供原生 `Range`／`ETag` 續傳與選配 `X-Accel-Redirect`。
-- **免費零門檻翻譯反代（[`modules/translate`](modules/translate/translate.go) + [`internal/outbound`](internal/outbound/pool.go)）**：支援單一本機輪換代理或多代理池（`http`／`https`／`socks5`／`socks5h`）、連線池複用、429/403/CAPTCHA 熔斷自動切換與直連回退、LRU 結果快取、字數／併發／速率防濫用，公開介面零洩漏任何代理設定。
-- **單執行檔內建 Hub-Edge mTLS 同步（[`internal/cluster`](internal/cluster/coordinator.go) + [`internal/pki`](internal/pki/pki.go)）**：請求熱路徑純記憶體增量聚合（零跨機延遲），背景透過 TLS 1.3 mTLS 冪等批次同步至 Hub，附離線緩衝與獨立每日統計表（清理歷史不影響今日統計與 14 日趨勢）。
-- **資料驅動公開前臺（[`internal/web`](internal/web/web.go)）**：內嵌零框架四語（繁體／簡體／英文／日文）雙主題介面，完全由 `/api/v1/meta`、`/api/v1/health`、`/api/v1/stats` 與 `/api/v1/recent` 驅動。
+<p>
+  <a href="https://github.com/hoshimoe/hoshi-api/releases"><img src="https://img.shields.io/github/v/release/hoshimoe/hoshi-api?style=flat-square&color=2558b8" alt="Latest Release"></a>
+  <a href="https://github.com/hoshimoe/hoshi-api/actions/workflows/release.yml"><img src="https://img.shields.io/github/actions/workflow/status/hoshimoe/hoshi-api/release.yml?label=Release&style=flat-square&color=b57b1e" alt="Release Workflow"></a>
+  <img src="https://img.shields.io/badge/Go-Pure--Go%20Static%20Binary-0e8e78?style=flat-square" alt="Single Static Binary">
+  <img src="https://img.shields.io/badge/Portal-4%20Languages%20%C2%B7%20Light%2FDark-d45b36?style=flat-square" alt="4 Languages Portal">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-525766?style=flat-square" alt="MIT License"></a>
+</p>
 
-## 快速開始
+<p>
+  <strong>A modular, single-binary open API platform written in Go.</strong><br>
+  Curated random artwork, lossless music catalog, multilingual trivia, and a free zero-key Google Translate relay — with local <code>res</code> delivery, built-in Hub-Edge mTLS stats sync, and an embedded data-driven web portal.
+</p>
+
+</div>
+
+---
+
+## Key Features
+
+- **Compile-Time Module Framework ([`internal/module`](internal/module/module.go))**: Every API registers cleanly through a unified Go interface with zero runtime scripts or legacy admin backends. Adding a module automatically exposes it in the public catalog and interactive Playground with live parameter options.
+- **Local, Remote & Hybrid `res` Delivery ([`internal/media`](internal/media/library.go))**: Source-independent logical catalogs support `local`, `remote`, and `hybrid` (local-first with automatic remote fallback). Local files are strictly confined with Go 1.24 `os.Root` against traversal and symlink escape, with native HTTP `Range` / `ETag` streaming and optional `X-Accel-Redirect`.
+- **Free Zero-Key Translate Relay ([`modules/translate`](modules/translate/translate.go) + [`internal/outbound`](internal/outbound/pool.go))**: Supports single local rotating proxies or multi-proxy pools (`http`, `https`, `socks5`, `socks5h`), connection reuse, semantic 429/403/CAPTCHA circuit breaking with direct fallback, LRU result caching, and rate/concurrency/length guards — with zero proxy details ever exposed publicly.
+- **Built-In Hub-Edge mTLS 1.3 Sync ([`internal/cluster`](internal/cluster/coordinator.go) + [`internal/pki`](internal/pki/pki.go))**: Hot request paths aggregate counts purely in memory (zero cross-node latency) and push idempotent batches over mTLS 1.3 to the Hub with offline spooling, deep cross-node history queries, and independent daily trend tables.
+- **Data-Driven Public Portal ([`internal/web`](internal/web/web.go))**: Embedded zero-framework 4-language (English, Traditional Chinese, Simplified Chinese, Japanese) light/dark UI driven by `/api/v1/meta`, `/api/v1/health`, `/api/v1/stats`, and `/api/v1/recent`. Includes live Playground dropdowns & searchable artist autocomplete, 14-day interactive trend crosshair, paginated/searchable global call history with visual image gallery, browser-local personal history, and built-in SEO (`/robots.txt`, `/sitemap.xml`, `/site.webmanifest`, Open Graph & JSON-LD).
+
+## Quick Start
+
+### Option 1: Pre-built Static Binary
+
+Download the archive for your platform from [GitHub Releases](https://github.com/hoshimoe/hoshi-api/releases), extract it, edit `config.example.yaml` → `config.yaml`, and start:
 
 ```sh
 cp config.example.yaml config.yaml
-go build -o hoshi-api ./cmd/hoshi-api
 ./hoshi-api serve -config config.yaml
 ```
 
-亦支援以 [`hoshi-build`](https://github.com/Hoshivel/hoshi-build) 執行標準靜態建置與測試：
+### Option 2: Build from Source
+
+```sh
+git clone https://github.com/hoshimoe/hoshi-api.git
+cd hoshi-api
+cp config.example.yaml config.yaml
+CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o hoshi-api ./cmd/hoshi-api
+./hoshi-api serve -config config.yaml
+```
+
+You can also test and build static release artifacts with [`hoshi-build`](https://github.com/Hoshivel/hoshi-build):
 
 ```sh
 hoshi test
 hoshi build
 ```
 
-## 多節點 Hub-Edge mTLS 部署
+## Multi-Node Hub-Edge mTLS Deployment
 
-1. **簽發 CA 與節點憑證**（內建 ECDSA P-256 PKI，免手寫 OpenSSL）：
+Run identical single-binary instances behind any load balancer while sharing unified global statistics and call history.
+
+1. **Issue CA and node certificates** using the built-in ECDSA P-256 PKI (no OpenSSL scripting needed):
 
 ```sh
 ./hoshi-api pki init-ca -out ./certs
@@ -35,48 +74,50 @@ hoshi build
 ./hoshi-api pki issue -ca-dir ./certs -out ./certs -role edge -name edge-hk-01
 ```
 
-2. **Hub 節點**：設定 `cluster.mode: hub`、`cluster.hub.{listen,ca_file,cert_file,key_file}` 並啟動同一支執行檔。
-3. **Edge 節點**：設定 `cluster.mode: edge`、`cluster.edge.{hub_url,server_name,ca_file,cert_file,key_file,spool_file}`（無需資料庫），將多個節點掛在負載均衡後方即可。
+2. **Hub node**: Configure `cluster.mode: hub` and `cluster.hub.{listen,ca_file,cert_file,key_file}`, then start `./hoshi-api serve`.
+3. **Edge nodes**: Configure `cluster.mode: edge` and `cluster.edge.{hub_url,server_name,ca_file,cert_file,key_file,spool_file}` (no SQLite database needed on edge nodes).
 
-## 清單轉換與本地掃描工具
+## Catalog Scanning & Legacy Conversion
 
 ```sh
-# 掃描本地資料夾直接生成統一 v1 清單
+# Scan a local res directory directly into a unified v1 logical catalog
 ./hoshi-api catalog scan -dir /srv/res/image -out ./data/catalog/images.json -exts jpg,jpeg,png,webp,gif
 
-# 由舊版 NekoApi JSON 轉換為無網域邏輯清單
+# Convert legacy NekoApi JSON catalogs into domain-free v1 catalogs
 ./hoshi-api catalog convert -kind image -in ./image_neko_data.json -out ./data/catalog/images.json
 ./hoshi-api catalog convert -kind music -in ./music_neko_data.json -out ./data/catalog/music.json
 ```
 
-## API v1 端點總覽
+## API v1 Overview
 
-| 類別 | Method & Path | 說明 |
+| Category | Method & Path | Description |
 |---|---|---|
-| 系統 | `GET /healthz` | 輕量負載均衡存活探針 |
-| 系統 | `GET /api/v1/meta` | 服務資訊、已啟用模組描述器與即時參數選項清單 |
-| 系統 | `GET /api/v1/health` | 模組、來源與叢集同步健康摘要（脫敏） |
-| 系統 | `GET /api/v1/stats` | 全域累計、今日統計與 14 日趨勢 |
-| 系統 | `GET /api/v1/recent` | 全站近期調用紀錄（支援 `module`、`category`、`q` 搜尋與 `cursor` 游標分頁，不含訪客 IP） |
-| 本地資源 | `GET /api/v1/res/{module}/{source}/{id}` | 受白名單與 `os.Root` 保護的本地媒體直出（支援 `Range`） |
-| 圖像 | `GET /api/v1/image/random` | 隨機圖像（`category`、`source`、`min_size`、`max_size`、`delivery=redirect\|stream\|json`、`count`） |
-| 圖像 | `GET /api/v1/image/categories` / `sources` | 分類統計與來源狀態 |
-| 音樂 | `GET /api/v1/music/random` | 隨機音樂（`artist`、`source`、`min_size`、`max_size`、`delivery`、`count`） |
-| 音樂 | `GET /api/v1/music/tracks` | 游標分頁曲目檢索（`artist`、`q`、`limit`、`cursor`） |
-| 音樂 | `GET /api/v1/music/artists` / `sources` | 歌手統計與來源狀態 |
-| 冷知識 | `GET /api/v1/tidbit/random` | 隨機冷知識（`lang`、`category`、`count`） |
-| 冷知識 | `GET /api/v1/tidbit/items` | 游標分頁檢索（`lang`、`category`、`q`、`limit`、`cursor`） |
-| 冷知識 | `GET /api/v1/tidbit/languages` / `categories` | 語系與分類統計 |
-| 翻譯 | `POST /api/v1/translate` | JSON 單段 `text` 或批次 `texts` 翻譯（支援 `source=auto`） |
-| 翻譯 | `GET /api/v1/translate` | 快速短句翻譯（`q`、`source`、`target`） |
-| 翻譯 | `GET /api/v1/translate/languages` | 常用語言代碼清單 |
+| System | `GET /healthz` | Lightweight load-balancer liveness probe |
+| System | `GET /api/v1/meta` | Service metadata, active module descriptors & live parameter options |
+| System | `GET /api/v1/health` | Sanitized module, source & cluster sync health summary |
+| System | `GET /api/v1/stats` | Global totals, today's counts & 14-day per-module trend |
+| System | `GET /api/v1/recent` | Paginated, searchable global call history (`module`, `category`, `q`, `limit`, `cursor`; never stores visitor IPs) |
+| Local Res | `GET /api/v1/res/{module}/{source}/{id}` | Catalog-verified `os.Root` static media delivery with `Range` & `ETag` |
+| Image | `GET /api/v1/image/random` | Random artwork (`category`, `source`, `min_size`, `max_size`, `delivery=redirect\|stream\|json`, `count`) |
+| Image | `GET /api/v1/image/categories` / `sources` | Category counts & source health |
+| Music | `GET /api/v1/music/random` | Random track (`artist`, `source`, `min_size`, `max_size`, `delivery`, `count`) |
+| Music | `GET /api/v1/music/tracks` | Cursor-paginated track search (`artist`, `source`, `q`, `limit`, `cursor`) |
+| Music | `GET /api/v1/music/artists` / `sources` | Artist track counts & source health |
+| Tidbit | `GET /api/v1/tidbit/random` | Random trivia (`lang`, `category`, `count`) |
+| Tidbit | `GET /api/v1/tidbit/items` | Cursor-paginated trivia search (`lang`, `category`, `q`, `limit`, `cursor`) |
+| Tidbit | `GET /api/v1/tidbit/languages` / `categories` | Available languages & category counts |
+| Translate | `POST /api/v1/translate` | Single `text` or batch `texts` translation (`source=auto`, `target`) |
+| Translate | `GET /api/v1/translate` | Quick query translation (`q`, `source`, `target`) |
+| Translate | `GET /api/v1/translate/languages` | Supported language codes & native labels |
 
-## 擴充自訂 API 模組
+> Size parameters (`min_size` / `max_size`) accept case-insensitive units: `B`, `byte`/`bytes`, `KB`/`KiB`, `MB`/`MiB`, `GB`/`GiB`, `TB`/`TiB` (e.g. `200kb`, `1.5mb`, `512byte`).
 
-1. 在 `modules/<your_module>/` 實作 [`module.Module`](internal/module/module.go) 介面（包含 `Describe()` 即可自動出現在前臺目錄與互動工作臺）。
-2. 於 [`cmd/hoshi-api/modules.go`](cmd/hoshi-api/modules.go) 註冊該模組。
-3. 在 `config.yaml` 的 `modules.<your_module>` 下設定 `enabled: true` 與模組參數即可。
+## Extending with Custom Modules
 
-## 授權
+1. Implement [`module.Module`](internal/module/module.go) under `modules/<your_module>/` (returning live `ParamSpec` options in `Describe()` automatically renders selects or searchable comboboxes in the Playground).
+2. Register the module in [`cmd/hoshi-api/modules.go`](cmd/hoshi-api/modules.go).
+3. Enable `modules.<your_module>.enabled: true` in `config.yaml`.
+
+## License
 
 [MIT License](LICENSE)

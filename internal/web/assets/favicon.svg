@@ -1,6 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none">
-  <rect width="24" height="24" rx="6" fill="#0B0E15"/>
-  <circle cx="12" cy="12" r="8.5" stroke="#DFB874" stroke-width="1.25" opacity="0.48"/>
-  <path d="M12 3.5L13.9 10.1L20.5 12L13.9 13.9L12 20.5L10.1 13.9L3.5 12L10.1 10.1L12 3.5Z" stroke="#DFB874" stroke-width="1.45" stroke-linejoin="round"/>
-  <circle cx="12" cy="12" r="1.4" fill="#DFB874"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+  <defs>
+    <linearGradient id="badgeBg" x1="2" y1="2" x2="30" y2="30" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fdf7ea"/>
+      <stop offset="55%" stop-color="#faf8f3"/>
+      <stop offset="100%" stop-color="#edf2fc"/>
+    </linearGradient>
+    <linearGradient id="starGold" x1="6" y1="6" x2="26" y2="26" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#c98b24"/>
+      <stop offset="100%" stop-color="#9f6814"/>
+    </linearGradient>
+  </defs>
+  <rect x="1" y="1" width="30" height="30" rx="8.5" fill="url(#badgeBg)" stroke="#d7ccb6" stroke-width="1.2"/>
+  <circle cx="16" cy="16" r="10.2" stroke="#b57b1e" stroke-width="1.35" opacity="0.46"/>
+  <path d="M16 4.8L18.15 13.85L27.2 16L18.15 18.15L16 27.2L13.85 18.15L4.8 16L13.85 13.85L16 4.8Z" fill="#d4942a" fill-opacity="0.16" stroke="url(#starGold)" stroke-width="1.75" stroke-linejoin="round"/>
+  <circle cx="16" cy="16" r="1.95" fill="#b57b1e"/>
 </svg>
