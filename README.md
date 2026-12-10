@@ -1,6 +1,10 @@
 <div align="center">
 
-# Hoshi API
+<p>
+  <img src="internal/web/assets/og-card.png" alt="Hoshi API — Open interfaces for art, sound, trivia, and language" width="100%">
+</p>
+
+<h1>Hoshi API</h1>
 
 <p>
   <strong>English</strong> ·
@@ -10,7 +14,8 @@
 </p>
 
 <p>
-  <a href="https://github.com/hoshimoe/hoshi-api/releases"><img src="https://img.shields.io/github/v/release/hoshimoe/hoshi-api?style=flat-square&color=2558b8" alt="Latest Release"></a>
+  <a href="https://api.oha.li"><img src="https://img.shields.io/badge/Live%20Demo-api.oha.li-2558b8?style=flat-square" alt="Live Demo"></a>
+  <a href="https://github.com/hoshimoe/hoshi-api/releases"><img src="https://img.shields.io/github/v/release/hoshimoe/hoshi-api?style=flat-square&color=3b6cb7" alt="Latest Release"></a>
   <a href="https://github.com/hoshimoe/hoshi-api/actions/workflows/release.yml"><img src="https://img.shields.io/github/actions/workflow/status/hoshimoe/hoshi-api/release.yml?label=Release&style=flat-square&color=b57b1e" alt="Release Workflow"></a>
   <img src="https://img.shields.io/badge/Go-Pure--Go%20Static%20Binary-0e8e78?style=flat-square" alt="Single Static Binary">
   <img src="https://img.shields.io/badge/Portal-4%20Languages%20%C2%B7%20Light%2FDark-d45b36?style=flat-square" alt="4 Languages Portal">
@@ -19,28 +24,37 @@
 
 <p>
   <strong>A modular, single-binary open API platform written in Go.</strong><br>
-  Curated random artwork, lossless music catalog, multilingual trivia, and a free zero-key Google Translate relay — with local <code>res</code> delivery, built-in Hub-Edge mTLS stats sync, and an embedded data-driven web portal.
+  Curated random artwork, lossless music catalog, multilingual trivia, and a free zero-key Google Translate relay — with local <code>res</code> delivery, built-in Hub-Edge mTLS 1.3 stats sync, and an embedded data-driven web portal.
 </p>
 
 </div>
 
 ---
 
+> **Live Instance:** [https://api.oha.li](https://api.oha.li) · **Successor to NekoAPI:** Hoshi API replaces legacy NekoAPI with a zero-dependency pure-Go static binary, strict YAML configuration, local/hybrid disk delivery, and built-in multi-node mTLS statistics synchronization.
+
 ## Key Features
 
-- **Compile-Time Module Framework ([`internal/module`](internal/module/module.go))**: Every API registers cleanly through a unified Go interface with zero runtime scripts or legacy admin backends. Adding a module automatically exposes it in the public catalog and interactive Playground with live parameter options.
+- **Compile-Time Module Framework ([`internal/module`](internal/module/module.go))**: Every API registers cleanly through a unified Go interface with zero runtime scripts or legacy admin write backends. Adding a module automatically exposes it in the public catalog and interactive Playground with live parameter options and searchable comboboxes.
 - **Local, Remote & Hybrid `res` Delivery ([`internal/media`](internal/media/library.go))**: Source-independent logical catalogs support `local`, `remote`, and `hybrid` (local-first with automatic remote fallback). Local files are strictly confined with Go 1.24 `os.Root` against traversal and symlink escape, with native HTTP `Range` / `ETag` streaming and optional `X-Accel-Redirect`.
-- **Free Zero-Key Translate Relay ([`modules/translate`](modules/translate/translate.go) + [`internal/outbound`](internal/outbound/pool.go))**: Supports single local rotating proxies or multi-proxy pools (`http`, `https`, `socks5`, `socks5h`), connection reuse, semantic 429/403/CAPTCHA circuit breaking with direct fallback, LRU result caching, and rate/concurrency/length guards — with zero proxy details ever exposed publicly.
-- **Built-In Hub-Edge mTLS 1.3 Sync ([`internal/cluster`](internal/cluster/coordinator.go) + [`internal/pki`](internal/pki/pki.go))**: Hot request paths aggregate counts purely in memory (zero cross-node latency) and push idempotent batches over mTLS 1.3 to the Hub with offline spooling, deep cross-node history queries, and independent daily trend tables.
-- **Data-Driven Public Portal ([`internal/web`](internal/web/web.go))**: Embedded zero-framework 4-language (English, Traditional Chinese, Simplified Chinese, Japanese) light/dark UI driven by `/api/v1/meta`, `/api/v1/health`, `/api/v1/stats`, and `/api/v1/recent`. Includes live Playground dropdowns & searchable artist autocomplete, 14-day interactive trend crosshair, paginated/searchable global call history with visual image gallery, browser-local personal history, and built-in SEO (`/robots.txt`, `/sitemap.xml`, `/site.webmanifest`, Open Graph & JSON-LD).
+- **Free Zero-Key Translate Relay ([`modules/translate`](modules/translate/translate.go) + [`internal/outbound`](internal/outbound/pool.go))**: Supports direct egress, single local rotating proxies, or multi-proxy pools (`http`, `https`, `socks5`, `socks5h`), connection reuse, semantic 429/403/CAPTCHA circuit breaking with direct fallback, LRU result caching, and rate/concurrency/length guards — with zero proxy details ever exposed publicly.
+- **Built-In Hub-Edge mTLS 1.3 Sync ([`internal/cluster`](internal/cluster/coordinator.go) + [`internal/pki`](internal/pki/pki.go))**: Hot request paths aggregate counts purely in memory (zero cross-node latency) and push idempotent batches over mTLS 1.3 to the Hub with offline disk spooling, cross-node paginated history queries, and independent daily trend tables.
+- **Data-Driven Public Portal ([`internal/web`](internal/web/web.go))**: Embedded zero-framework 4-language (English, Traditional Chinese, Simplified Chinese, Japanese) light/dark/auto UI driven by `/api/v1/meta`, `/api/v1/health`, `/api/v1/stats`, and `/api/v1/recent`. Includes live Playground dropdowns & searchable artist autocomplete, 14-day interactive trend crosshair, paginated/searchable global call history with visual image gallery, browser-local personal history, content-hash asset versioning, and built-in SEO (`/robots.txt`, `/sitemap.xml`, `/site.webmanifest`, Open Graph & JSON-LD).
 
 ## Quick Start
 
-### Option 1: Pre-built Static Binary
+### Option 1: Pre-built Static Binary (16 Platforms)
 
-Download the archive for your platform from [GitHub Releases](https://github.com/hoshimoe/hoshi-api/releases), extract it, edit `config.example.yaml` → `config.yaml`, and start:
+Download the archive for your OS/architecture from [GitHub Releases](https://github.com/hoshimoe/hoshi-api/releases) (every release ships `CGO_ENABLED=0` static binaries, `SHA256SUMS`, `THIRD_PARTY_NOTICES.txt`, and GitHub build provenance attestations):
 
 ```sh
+# Optional: verify checksum & GitHub build provenance
+sha256sum -c SHA256SUMS --ignore-missing
+gh attestation verify hoshi-api_*.tar.gz --repo hoshimoe/hoshi-api
+
+# Extract, configure, and start
+tar -xzf hoshi-api_*_linux_amd64.tar.gz
+cd hoshi-api_*_linux_amd64
 cp config.example.yaml config.yaml
 ./hoshi-api serve -config config.yaml
 ```
@@ -64,18 +78,28 @@ hoshi build
 
 ## Multi-Node Hub-Edge mTLS Deployment
 
-Run identical single-binary instances behind any load balancer while sharing unified global statistics and call history.
+Run identical single-binary instances across regions or behind any reverse proxy / load balancer while sharing unified global statistics and call history — without exposing SQLite or opening a shared SQL database across nodes.
 
 1. **Issue CA and node certificates** using the built-in ECDSA P-256 PKI (no OpenSSL scripting needed):
 
 ```sh
 ./hoshi-api pki init-ca -out ./certs
-./hoshi-api pki issue -ca-dir ./certs -out ./certs -role hub  -name hub-main   -san dns:hub.example.com,ip:10.0.0.1
-./hoshi-api pki issue -ca-dir ./certs -out ./certs -role edge -name edge-hk-01
+./hoshi-api pki issue -ca-dir ./certs -out ./certs -role hub  -name hub-main   -san dns:hub.example.com,ip:127.0.0.1
+./hoshi-api pki issue -ca-dir ./certs -out ./certs -role edge -name edge-01
 ```
 
-2. **Hub node**: Configure `cluster.mode: hub` and `cluster.hub.{listen,ca_file,cert_file,key_file}`, then start `./hoshi-api serve`.
-3. **Edge nodes**: Configure `cluster.mode: edge` and `cluster.edge.{hub_url,server_name,ca_file,cert_file,key_file,spool_file}` (no SQLite database needed on edge nodes).
+2. **Hub node**: Configure `cluster.mode: hub`, `cluster.sqlite_path`, and `cluster.hub.{listen,ca_file,cert_file,key_file}`, then run `./hoshi-api serve`.
+3. **Edge nodes**: Configure `cluster.mode: edge` and `cluster.edge.{hub_url,server_name,ca_file,cert_file,key_file,spool_file}` (no database needed on edge nodes).
+
+## Reverse Proxy & Legacy NekoAPI Compatibility
+
+Set `server.public_url` (e.g. `https://api.oha.li`) and `server.trusted_proxies` (`127.0.0.1/32`, `::1/128`) behind Nginx. If migrating an existing NekoAPI domain, you can preserve legacy endpoints seamlessly in Nginx:
+
+```nginx
+rewrite ^/(img|image)/?$ /api/v1/image/random last;
+rewrite ^/music/?$       /api/v1/music/random last;
+rewrite ^/tidbit/?$      /api/v1/tidbit/random last;
+```
 
 ## Catalog Scanning & Legacy Conversion
 
@@ -83,7 +107,7 @@ Run identical single-binary instances behind any load balancer while sharing uni
 # Scan a local res directory directly into a unified v1 logical catalog
 ./hoshi-api catalog scan -dir /srv/res/image -out ./data/catalog/images.json -exts jpg,jpeg,png,webp,gif
 
-# Convert legacy NekoApi JSON catalogs into domain-free v1 catalogs
+# Convert legacy NekoAPI JSON catalogs into domain-free v1 catalogs
 ./hoshi-api catalog convert -kind image -in ./image_neko_data.json -out ./data/catalog/images.json
 ./hoshi-api catalog convert -kind music -in ./music_neko_data.json -out ./data/catalog/music.json
 ```
