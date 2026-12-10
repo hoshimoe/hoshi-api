@@ -61,8 +61,9 @@ func HandlerWithOptions(opts Options) http.Handler {
 		jsonLDURL = publicURL + "/"
 	}
 	jsonLDURLRaw, _ := json.Marshal(jsonLDURL)
+	apiPrefixRaw, _ := json.Marshal(prefix)
 
-	renderedIndex := bytes.ReplaceAll(rawIndex, []byte("__HOSHI_API_PREFIX__"), []byte(prefix))
+	renderedIndex := bytes.ReplaceAll(rawIndex, []byte(`"__HOSHI_API_PREFIX__"`), apiPrefixRaw)
 	renderedIndex = bytes.ReplaceAll(renderedIndex, []byte("__HOSHI_ASSET_VER__"), []byte(assetVer))
 	renderedIndex = bytes.ReplaceAll(renderedIndex, []byte("__HOSHI_CANONICAL_TAG__"), []byte(canonicalTag))
 	renderedIndex = bytes.ReplaceAll(renderedIndex, []byte("__HOSHI_OG_IMAGE__"), []byte(html.EscapeString(ogImage)))

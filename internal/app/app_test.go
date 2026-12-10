@@ -112,7 +112,8 @@ modules:
 	h.ServeHTTP(rrRoot, httptest.NewRequest(http.MethodGet, "/", nil))
 	rootHTML := rrRoot.Body.String()
 	if rrRoot.Code != http.StatusOK ||
-		!strings.Contains(rootHTML, `"/api/v1"`) ||
+		!strings.Contains(rootHTML, `window.__HOSHI_API_PREFIX__ = "/api/v1";`) ||
+		strings.Contains(rootHTML, `window./api/v1`) ||
 		!strings.Contains(rootHTML, `<title>Hoshi API</title>`) ||
 		!strings.Contains(rootHTML, `<link rel="canonical" href="https://api.example.com/">`) ||
 		!strings.Contains(rootHTML, `"@type": "WebAPI"`) ||
